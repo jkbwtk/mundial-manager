@@ -2,13 +2,13 @@
 
 .container {
   position: fixed;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   left: 0;
 
   width: 100%;
   height: ch(0.1);
 
-  z-index: 9000;
+  z-index: 9002;
   pointer-events: none;
 
   opacity: 1;
