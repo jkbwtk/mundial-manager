@@ -1,4 +1,4 @@
-import { A, useLocation } from '@solidjs/router';
+import { A, useIsRouting, useLocation } from '@solidjs/router';
 import {
   createEffect,
   createSignal,
@@ -96,7 +96,26 @@ export const MobileNavBar: Component<MobileNavBarProps> = (props) => {
     openNotificationSettings();
   };
 
+  const isRouting = useIsRouting();
+  const [pendingHref, setPendingHref] = createSignal<string | null>(null);
+
+  const startNavigation = (href: string) => {
+    if (href === location.pathname) return;
+
+    setPendingHref(href);
+  };
+
   createEffect(on(() => location.pathname, closeMenu, { defer: true }));
+
+  createEffect(
+    on(
+      [isRouting, () => location.pathname],
+      ([routing]) => {
+        if (!routing) setPendingHref(null);
+      },
+      { defer: true },
+    ),
+  );
 
   createEffect(
     on(open, (isOpen) => {
@@ -137,7 +156,13 @@ export const MobileNavBar: Component<MobileNavBarProps> = (props) => {
         <Divider />
       </header>
 
-      <nav class={style.tabBar} aria-label="Main">
+      <nav
+        classList={{
+          [style.tabBar]: true,
+          [style.routing]: pendingHref() !== null,
+        }}
+        aria-label="Main"
+      >
         <For each={MobileNavBarTabs.filter((tab) => can(tab.permission))}>
           {(tab) => (
             <A
@@ -147,7 +172,9 @@ export const MobileNavBar: Component<MobileNavBarProps> = (props) => {
                 'no-style': true,
                 [style.tab]: true,
                 [style.record]: tab.record === true,
+                [style.tabPending]: pendingHref() === tab.href,
               }}
+              onClick={() => startNavigation(tab.href)}
             >
               <MaterialSymbol symbol={tab.symbol} />
               <span class={style.tabLabel}>{tab.label}</span>
