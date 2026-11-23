@@ -65,6 +65,12 @@ if (!isServer) {
   onReconnect(() => syncSubscription(true));
 }
 
+export function restartLeagueEvents(): void {
+  if (isServer) return;
+
+  syncSubscription(true);
+}
+
 export function onLeagueEvent<Topic extends LeagueEventTopic>(
   topic: Topic,
   handler: LeagueEventHandler<Topic>,

@@ -1,4 +1,5 @@
 import { action, json, query } from '@solidjs/router';
+import { restartLeagueEvents } from '#flib/leagueEvents';
 import { trpcClient } from '#flib/trpcClient';
 import type {
   LeagueCreate,
@@ -13,9 +14,9 @@ export const queryLeagues = query(async () => {
 export const actionChangeLeague = action(async (uuid: string) => {
   const league = await trpcClient.admin.changeLeague$.mutate({ uuid });
 
-  return json(league, {
-    revalidate: ['queryActiveLeague'],
-  });
+  restartLeagueEvents();
+
+  return json(league);
 }, 'actionChangeLeague');
 
 export const actionCreateLeague = action(async (league: LeagueCreate) => {
