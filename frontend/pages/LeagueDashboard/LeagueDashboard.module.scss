@@ -1,33 +1,21 @@
 @use 'app' as *;
-@use 'layouts' as *;
 
-.container {
-  width: round(down, 100%, cw(1));
-  min-width: 0;
+.outer-container {
   max-height: 100%;
 
-  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-y: hidden;
 
   scrollbar-gutter: stable;
 
   display: flex;
   flex-direction: column;
-  gap: ch(1);
-}
-
-.details {
-  @include statsGrid;
-
-  justify-content: start;
-}
-
-.no-description {
-  font-weight: normal;
-  font-style: italic;
-  color: $textDimColor;
+  gap: ch(0.5);
 }
 
 .table-container {
+  container: goal-types / inline-size;
+
   max-height: 100%;
   overflow: auto;
 
@@ -35,16 +23,55 @@
     width: calc(100% - cw(2));
     margin: 0 auto;
 
+    th,
     td {
       white-space: nowrap;
     }
+  }
+}
 
-    td:global(.data-column-uuid) {
-      color: $primaryColor;
+.dim {
+  color: $textDimColor;
+}
+
+.uuid {
+  color: $primaryColor;
+
+  @media (hover: hover) {
+    &:hover {
+      color: $primaryBrightColor;
     }
+  }
 
-    td:global(.data-column-description) {
-      white-space: normal;
+  &:focus-visible {
+    background-color: $textBrightColor;
+    color: $backgroundColor;
+  }
+}
+
+.marquee {
+  display: block;
+
+  max-width: cw(21);
+}
+
+.description {
+  display: block;
+
+  width: 0;
+  min-width: 100%;
+}
+
+$hidden-columns: (
+  description: 885px,
+  uuid: 635px,
+  key: 555px,
+);
+
+@each $column, $width in $hidden-columns {
+  @container goal-types (max-width: #{$width}) {
+    .responsive :global(.data-column-#{$column}) {
+      display: none;
     }
   }
 }
