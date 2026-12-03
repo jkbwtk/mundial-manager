@@ -23,22 +23,17 @@
   th {
     user-select: none;
 
+    white-space: nowrap;
+
     color: $textBrightColor;
     background-color: $backgroundColor;
 
     &.sortable {
-      position: relative;
-
       text-decoration: underline dotted;
 
       cursor: pointer;
 
       span {
-        position: absolute;
-        right: 0;
-
-        text-indent: 0;
-
         font-weight: 400;
       }
     }
@@ -48,18 +43,43 @@
     max-width: calc(cw(1) * var(--max-width, 'auto'));
   }
 
-  tr {
-    &:nth-child(even):not(.header) {
-      background-color: $backgroundColor;
+  .row {
+    &:nth-child(even) {
+      background-color: color-mix(in srgb, $backgroundColor 70%, transparent);
     }
+
+    transition: background-color 0.1s, color 0.1s;
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: color-mix(in srgb, $textColor 18%, transparent);
+      }
+    }
+
+    &.clickable {
+      cursor: pointer;
+
+      &:focus-visible {
+        background-color: $textBrightColor;
+        color: $backgroundColor;
+      }
+    }
+  }
+
+  .placeholder {
+    color: $textDimColor;
+  }
+
+  .empty-row td {
+    padding: ch(1) 0;
+
+    text-align: center;
+    font-style: italic;
+    color: $textDimColor;
   }
 
   .vertical-border {
     padding-right: cw(1);
-
-    &.sortable {
-      padding-right: cw(2);
-    }
   }
 
   .horizontal-border {
@@ -106,5 +126,209 @@
 
   .valign-bottom {
     vertical-align: bottom;
+  }
+
+  .group-row th {
+    padding-top: ch(1);
+
+    text-align: left;
+    font-weight: bold;
+    color: $textBrightColor;
+    background-color: transparent;
+  }
+
+  .cell-label,
+  .card-toggle {
+    display: none;
+  }
+
+  &.cards {
+    display: block;
+
+    thead,
+    tbody,
+    .group-row {
+      display: block;
+    }
+
+    thead {
+      position: static;
+
+      &:not(:has(.sortable)) {
+        display: none;
+      }
+    }
+
+    thead tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 cw(2);
+
+      &::before {
+        content: 'Sort';
+
+        color: $textDimColor;
+      }
+    }
+
+    th {
+      display: none;
+
+      width: auto;
+      min-width: 0;
+      max-width: none;
+      padding: 0;
+
+      &.sortable {
+        display: inline-flex;
+        align-items: center;
+      }
+    }
+
+    .group-row th {
+      display: block;
+
+      padding-top: ch(1);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: cw(1);
+
+      &:nth-child(even) {
+        background-color: transparent;
+      }
+
+      &::before,
+      &::after {
+        content: '';
+
+        flex-basis: 100%;
+        order: 3;
+      }
+
+      &::after {
+        order: 5;
+      }
+
+      &:not(:has(.slot-head)) .slot-title {
+        order: 1;
+      }
+
+      &:active {
+        background-color: color-mix(in srgb, $textColor 18%, transparent);
+      }
+    }
+
+    td {
+      display: block;
+
+      padding: 0;
+    }
+
+    .slot-hidden {
+      display: none;
+    }
+
+    .slot-head {
+      order: 1;
+
+      color: $textDimColor;
+
+      &:empty,
+      &:has(> :only-child:empty) {
+        display: none;
+      }
+
+      & ~ .slot-head::before {
+        content: '· ';
+      }
+    }
+
+    .card-toggle {
+      display: block;
+      order: 2;
+
+      margin-left: auto;
+
+      white-space: nowrap;
+
+      button {
+        color: $textDimColor;
+      }
+    }
+
+    .slot-actions {
+      order: 2;
+
+      margin-left: auto;
+    }
+
+    .card-toggle ~ .slot-actions,
+    .slot-actions ~ .slot-actions {
+      margin-left: 0;
+    }
+
+    .slot-title {
+      flex: 1 1 0;
+      order: 4;
+
+      min-width: 0;
+
+      color: $textBrightColor;
+
+      &.align-center {
+        flex: 0 0 auto;
+
+        font-weight: bold;
+      }
+    }
+
+    .slot-field {
+      display: flex;
+      flex: 0 0 calc(50% - cw(0.5));
+      gap: cw(1);
+      order: 6;
+
+      min-width: 0;
+
+      text-align: left;
+    }
+
+    .slot-wide {
+      flex-basis: 100%;
+      order: 7;
+
+      white-space: normal;
+    }
+
+    .cell-label {
+      display: inline;
+      flex-shrink: 0;
+
+      width: cw(var(--card-label-width));
+
+      color: $textDimColor;
+    }
+
+    .slot-right .cell-label {
+      width: cw(var(--card-label-width-right));
+    }
+
+    .slot-wide .cell-label {
+      width: cw(var(--card-label-width-wide));
+    }
+
+    &.collapsible .row:not(.expanded) .slot-field {
+      display: none;
+    }
+
+    &:not(.collapsible) .row:has(.slot-field),
+    &.collapsible .expanded {
+      margin-bottom: ch(1);
+    }
   }
 }
