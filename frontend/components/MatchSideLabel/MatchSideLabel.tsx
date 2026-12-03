@@ -55,6 +55,7 @@ export const MatchSideLabel: Component<MatchSideLabelProps> = (props) => {
 
   const names = () => uuids().map(getName);
   const fullNames = () => uuids().map(players.getLabel).join(', ');
+  const height = () => (props.stacked ? names().length : 1);
 
   return (
     <span
@@ -68,7 +69,12 @@ export const MatchSideLabel: Component<MatchSideLabelProps> = (props) => {
       }}
       title={fullNames()}
     >
-      <ColorBlock color={color()} width={2} class={style.swatch} />
+      <ColorBlock
+        color={color()}
+        width={2}
+        height={height()}
+        class={style.swatch}
+      />
       <span class={style.names}>
         <Show when={props.stacked} fallback={names().join(' ')}>
           <For each={names()}>
