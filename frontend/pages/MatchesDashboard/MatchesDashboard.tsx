@@ -275,7 +275,7 @@ export const MatchesDashboard: Component = () => {
             {
               label: 'Timeline',
               symbol: 'timeline',
-              onSelect: () => navigate(`/match-events/${item.uuid}`),
+              onSelect: () => navigate(`/matches/${item.uuid}/timeline`),
             },
             {
               label: 'Presence',

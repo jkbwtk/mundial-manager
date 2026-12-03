@@ -135,8 +135,11 @@ export const MatchEventsDashboard: Component = () => {
   return (
     <div class={style.outerContainer}>
       <div class={style.controls}>
-        <AnchorButton severity="secondary" href="/matches">
-          Matches
+        <AnchorButton
+          severity="secondary"
+          href={`/matches/${params.matchUuid}`}
+        >
+          Match
         </AnchorButton>
 
         <Button

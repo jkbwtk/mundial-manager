@@ -8,6 +8,7 @@ import { preloadChartsPage } from '#preloaders/ChartsPage';
 import { preloadHomeLayout } from '#preloaders/HomeLayout';
 import { preloadHomepage } from '#preloaders/Homepage';
 import { preloadLeagueDashboard } from '#preloaders/LeagueDashboard';
+import { preloadMatchDashboard } from '#preloaders/MatchDashboard';
 import { preloadMatchEventsDashboard } from '#preloaders/MatchEventsDashboard';
 import { preloadMatchesDashboard } from '#preloaders/MatchesDashboard';
 import { preloadMundialCalculator } from '#preloaders/MundialCalculator';
@@ -50,6 +51,9 @@ const PlayersDashboard = lazyRoute(
 );
 const MatchesDashboard = lazyRoute(
   import.meta.glob('#pages/MatchesDashboard/MatchesDashboard.tsx'),
+);
+const MatchDashboard = lazyRoute(
+  import.meta.glob('#pages/MatchDashboard/MatchDashboard.tsx'),
 );
 const MatchEventsDashboard = lazyRoute(
   import.meta.glob('#pages/MatchEventsDashboard/MatchEventsDashboard.tsx'),
@@ -219,13 +223,29 @@ export const dashboardRoutes: ExtendedRouteDefinition[] = [
     },
   },
   {
-    path: '/match-events/:matchUuid',
+    path: '/matches/:matchUuid',
+    component: MatchDashboard,
+    preload: preloadMatchDashboard,
+    info: {
+      name: 'Match',
+      icon: 'gps_fixed',
+      public: false,
+      crumbs: () => [{ name: 'Matches', href: '/matches' }],
+      permission: PermissionEnum.MATCHES_READ,
+    },
+  },
+  {
+    path: '/matches/:matchUuid/timeline',
     component: MatchEventsDashboard,
     preload: preloadMatchEventsDashboard,
     info: {
-      name: 'Match Events',
+      name: 'Timeline',
       icon: 'atr',
       public: false,
+      crumbs: (params) => [
+        { name: 'Matches', href: '/matches' },
+        { name: 'Match', href: `/matches/${params.matchUuid}` },
+      ],
       permission: PermissionEnum.MATCHES_READ,
     },
   },
