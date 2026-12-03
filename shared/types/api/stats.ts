@@ -294,6 +294,16 @@ export const MatchPreviewPlayer = z.object({
 });
 export type MatchPreviewPlayer = z.infer<typeof MatchPreviewPlayer>;
 
+export const MatchPreviewStake = z.object({
+  system: RatingSystem,
+  uuid: z.uuid(),
+
+  rating: z.number(), // before the match
+  win: z.number(), // change when the player's side wins
+  loss: z.number(), // change when the player's side loses
+});
+export type MatchPreviewStake = z.infer<typeof MatchPreviewStake>;
+
 export const MatchPreview = z.object({
   prediction: MatchPrediction.nullable(),
   headToHead: LineupHeadToHead,
