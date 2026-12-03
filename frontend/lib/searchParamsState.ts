@@ -126,6 +126,23 @@ function parseSearchParams<T extends z.ZodObject>(
   return structuredClone(Object.fromEntries(entries));
 }
 
+function getSearchParamsScope<T extends z.ZodObject>(
+  options: SearchParamsStateOptions<T>,
+): {
+  scope: string;
+  separator: string;
+  isStateParam: (param: string) => boolean;
+} {
+  const separator = options.separator ?? DEFAULT_SEARCH_PARAM_SEPARATOR;
+  const scope = options.prefix ? `${options.prefix}${separator}` : '';
+
+  const isStateParam = (param: string) =>
+    param.startsWith(scope) &&
+    param.slice(scope.length).split(separator)[0]! in options.schema.shape;
+
+  return { scope, separator, isStateParam };
+}
+
 export function readSearchParamsState<T extends z.ZodObject>(
   searchParams: SearchParams,
   options: SearchParamsStateOptions<T>,
@@ -145,13 +162,7 @@ export function useSearchParamsState<T extends z.ZodObject>(
 ] {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const separator = options.separator ?? DEFAULT_SEARCH_PARAM_SEPARATOR;
-  const scope = options.prefix ? `${options.prefix}${separator}` : '';
-
-  const isStateParam = (param: string) =>
-    param.startsWith(scope) &&
-    param.slice(scope.length).split(separator)[0]! in options.schema.shape;
+  const { scope, separator, isStateParam } = getSearchParamsScope(options);
 
   const readSearchParams = () => readSearchParamsState(searchParams, options);
 
@@ -195,4 +206,31 @@ export function useSearchParamsState<T extends z.ZodObject>(
   );
 
   return [snapshot, store, setStore];
+}
+
+export function useSearchParamsHref<T extends z.ZodObject>(
+  options: SearchParamsStateOptions<T>,
+): (state: z.infer<T>) => string {
+  const location = useLocation();
+  const { scope, separator, isStateParam } = getSearchParamsScope(options);
+
+  return (state) => {
+    const params = new URLSearchParams();
+
+    for (const [param, value] of new URLSearchParams(location.search)) {
+      if (!isStateParam(param)) params.append(param, value);
+    }
+
+    for (const [param, value] of Object.entries(
+      flatten(state, scope, separator),
+    )) {
+      if (value === undefined) continue;
+
+      for (const entry of [value].flat()) params.append(param, entry);
+    }
+
+    const query = params.toString();
+
+    return query === '' ? location.pathname : `${location.pathname}?${query}`;
+  };
 }
