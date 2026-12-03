@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createMemo, createSignal, type JSX, Show } from 'solid-js';
 import { Dropdown, type DropdownOption } from '#components/Dropdown';
 import { MaterialSymbol } from '#components/MaterialSymbol';
 import { ProgressBar } from '#components/ProgresBar';
@@ -77,7 +77,11 @@ const granularityOptions = {
   },
 } satisfies Record<Granularity, GranularityOption>;
 
-export const SeasonProgress: Component = () => {
+export interface SeasonProgressProps {
+  actions?: JSX.Element;
+}
+
+export const SeasonProgress: Component<SeasonProgressProps> = (props) => {
   const seasons = useSeasonLookup();
 
   const [granularity, setGranularity] = createSignal<Granularity>('workDay');
@@ -143,6 +147,7 @@ export const SeasonProgress: Component = () => {
           onChange={setGranularity}
         />,
       ]}
+      bottomRightLabels={props.actions}
       class={style.widget}
     >
       <Show
