@@ -10,28 +10,44 @@
 
   display: flex;
   flex-direction: column;
-}
-
-.controls {
-  display: flex;
-  flex-direction: column;
-}
-
-.no-description {
-  color: $textDimColor;
-  font-style: italic;
+  gap: ch(0.5);
 }
 
 .table-container {
   max-height: 100%;
+  overflow-x: auto;
   overflow-y: auto;
 
   .table {
     width: calc(100% - cw(2));
     margin: 0 auto;
 
-    td:global(.data-column-uuid) {
-      color: $primaryColor;
+    th,
+    td {
+      white-space: nowrap;
     }
+  }
+}
+
+.dim {
+  color: $textDimColor;
+}
+
+.disabled {
+  color: $textDimColor;
+}
+
+.uuid {
+  color: $primaryColor;
+
+  @media (hover: hover) {
+    &:hover {
+      color: $primaryBrightColor;
+    }
+  }
+
+  &:focus-visible {
+    background-color: $textBrightColor;
+    color: $backgroundColor;
   }
 }
