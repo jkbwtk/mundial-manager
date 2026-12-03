@@ -1,0 +1,27 @@
+@use 'app' as *;
+
+.league-summary {
+  flex-shrink: 0;
+
+  width: round(down, 100%, cw(1));
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 cw(1);
+}
+
+.name {
+  color: $textBrightColor;
+}
+
+.alias,
+.placeholder {
+  color: $textDimColor;
+}
+
+.placeholder {
+  font-style: italic;
+}
