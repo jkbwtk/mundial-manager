@@ -59,11 +59,32 @@
     &.clickable {
       cursor: pointer;
 
-      &:focus-visible {
+      &:focus-visible,
+      &:has(.row-link:focus-visible) {
         background-color: $textBrightColor;
         color: $backgroundColor;
       }
     }
+
+    &.linked {
+      position: relative;
+
+      :is(a, button, input, select, textarea, label):not(.row-link) {
+        position: relative;
+        z-index: 1;
+      }
+    }
+  }
+
+  .row-link-cell {
+    width: 0;
+  }
+
+  .row-link {
+    position: absolute;
+    inset: 0;
+
+    outline: none;
   }
 
   .placeholder {
@@ -231,6 +252,10 @@
 
     .slot-hidden {
       display: none;
+    }
+
+    .row-link-cell {
+      display: contents;
     }
 
     .slot-head {

@@ -1,3 +1,4 @@
+import { A } from '@solidjs/router';
 import {
   createEffect,
   createMemo,
@@ -54,6 +55,8 @@ export type TableBaseProps<
   sorting?: TableSorting<S> | null;
   onSort?: (sorting: TableSorting<S>) => void;
   onRowClick?: ((row: R) => void) | null;
+  getRowHref?: ((row: R) => string) | null;
+  getRowLabel?: ((row: R) => string) | null;
   getRowClassList?: ((row: R) => Record<string, boolean>) | null;
   emptyLabel?: JSX.Element;
   layout?: TableLayout;
@@ -91,6 +94,8 @@ const defaultProps: RequiredDefaults<TableBaseProps> = {
   sorting: null,
   onSort: () => {},
   onRowClick: null,
+  getRowHref: null,
+  getRowLabel: null,
   getRowClassList: null,
   emptyLabel: 'Nothing here yet',
   layout: 'table',
@@ -137,6 +142,8 @@ export const Table = <
     'sorting',
     'onSort',
     'onRowClick',
+    'getRowHref',
+    'getRowLabel',
     'getRowClassList',
     'emptyLabel',
     'layout',
@@ -183,6 +190,10 @@ export const Table = <
   });
 
   const isCards = () => props.layout === 'cards';
+
+  const isLinked = () => props.getRowHref !== null;
+
+  const columnSpan = () => props.columns.length + (isLinked() ? 1 : 0);
 
   const isCollapsible = () => isCards() && props.cardFields === 'collapsed';
 
@@ -261,7 +272,7 @@ export const Table = <
     ev: KeyboardEvent & { currentTarget: HTMLTableRowElement },
     row: R,
   ) => {
-    if (props.onRowClick === null) return;
+    if (props.onRowClick === null || isLinked()) return;
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     if (ev.target !== ev.currentTarget) return;
 
@@ -352,7 +363,7 @@ export const Table = <
       <tbody>
         <Show when={rows().length === 0}>
           <tr class={style.emptyRow}>
-            <td colSpan={props.columns.length}>{props.emptyLabel}</td>
+            <td colSpan={columnSpan()}>{props.emptyLabel}</td>
           </tr>
         </Show>
 
@@ -362,7 +373,7 @@ export const Table = <
               <Show when={getGroupLabel(rowIndex())}>
                 {(label) => (
                   <tr class={style.groupRow}>
-                    <th colSpan={props.columns.length} scope="colgroup">
+                    <th colSpan={columnSpan()} scope="colgroup">
                       {label()}
                     </th>
                   </tr>
@@ -370,10 +381,13 @@ export const Table = <
               </Show>
 
               <tr
-                tabIndex={props.onRowClick === null ? undefined : 0}
+                tabIndex={
+                  props.onRowClick === null || isLinked() ? undefined : 0
+                }
                 classList={{
                   [style.row]: true,
-                  [style.clickable]: props.onRowClick !== null,
+                  [style.clickable]: props.onRowClick !== null || isLinked(),
+                  [style.linked]: isLinked(),
                   [style.expanded]: isCollapsible() && isExpanded(row),
                   [`data-row-${rowIndex()}`]: true,
                   ...(props.getRowClassList?.(row) ?? {}),
@@ -455,6 +469,18 @@ export const Table = <
                     );
                   }}
                 </For>
+
+                <Show when={props.getRowHref}>
+                  {(getRowHref) => (
+                    <td class={style.rowLinkCell}>
+                      <A
+                        class={style.rowLink}
+                        href={getRowHref()(row)}
+                        aria-label={props.getRowLabel?.(row)}
+                      />
+                    </td>
+                  )}
+                </Show>
               </tr>
             </>
           )}
