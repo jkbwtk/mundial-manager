@@ -2,6 +2,7 @@ import type {
   BarSeriesOption,
   LineSeriesOption,
   PieSeriesOption,
+  ScatterSeriesOption,
 } from 'echarts/charts';
 import type {
   DatasetComponentOption,
@@ -22,6 +23,7 @@ export type ChartOptions = EChartsCoreOption &
     | BarSeriesOption
     | LineSeriesOption
     | PieSeriesOption
+    | ScatterSeriesOption
     | GridComponentOption
     | LegendComponentOption
     | DatasetComponentOption

@@ -1,8 +1,9 @@
-import { BarChart, LineChart, PieChart } from 'echarts/charts';
+import { BarChart, LineChart, PieChart, ScatterChart } from 'echarts/charts';
 import {
   DataZoomComponent,
   GridComponent,
   LegendComponent,
+  MarkLineComponent,
   TitleComponent,
   TooltipComponent,
 } from 'echarts/components';
@@ -28,6 +29,8 @@ echarts.use([
   BarChart,
   LineChart,
   PieChart,
+  ScatterChart,
+  MarkLineComponent,
   TitleComponent,
   TooltipComponent,
   CanvasRenderer,
