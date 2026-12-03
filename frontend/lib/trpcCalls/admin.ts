@@ -1,14 +1,18 @@
 import { action, json, query } from '@solidjs/router';
 import { restartLeagueEvents } from '#flib/leagueEvents';
 import { trpcClient } from '#flib/trpcClient';
-import type {
-  LeagueCreate,
-  LeagueLinkQuery,
-  LeagueUpdate,
+import {
+  type LeagueCreate,
+  type LeagueLinkQuery,
+  LeaguePaginated,
+  type LeagueUpdate,
 } from '#shared/types/api/league';
+import type { Pagination } from '#shared/types/api/queryMeta';
 
-export const queryLeagues = query(async () => {
-  return await trpcClient.admin.leagues.query();
+export const queryLeagues = query(async (pagination?: Pagination) => {
+  const leagues = await trpcClient.admin.leagues.query(pagination);
+
+  return LeaguePaginated.parse(leagues);
 }, 'queryLeagues');
 
 export const actionChangeLeague = action(async (uuid: string) => {
