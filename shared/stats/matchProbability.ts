@@ -75,11 +75,11 @@ function addScoreProbability(
   });
 }
 
-export function getMostLikelyFinalScore(
+function getFinalScoreProbabilities(
   goalShare: number, // probability that side 1 scores the next goal
   rules: MatchRules,
   score: MatchScore,
-): MatchScoreProbability {
+): MatchScoreProbability[] {
   const finals = new Map<string, MatchScoreProbability>();
 
   let open = new Map([[`${score}`, { score, probability: 1 }]]);
@@ -111,8 +111,44 @@ export function getMostLikelyFinalScore(
     open = next;
   }
 
-  return [...finals.values()].reduce(
+  return [...finals.values()];
+}
+
+function getMostLikelyScore(
+  entries: MatchScoreProbability[],
+  fallback: MatchScore,
+): MatchScoreProbability {
+  return entries.reduce(
     (best, entry) => (entry.probability > best.probability ? entry : best),
-    { score, probability: 0 },
+    { score: fallback, probability: 0 },
   );
+}
+
+export function getMostLikelyFinalScore(
+  goalShare: number, // probability that side 1 scores the next goal
+  rules: MatchRules,
+  score: MatchScore,
+): MatchScoreProbability {
+  return getMostLikelyScore(
+    getFinalScoreProbabilities(goalShare, rules, score),
+    score,
+  );
+}
+
+export function getMostLikelyWinningScores(
+  goalShare: number, // probability that side 1 scores the next goal
+  rules: MatchRules,
+): [side1Wins: MatchScore, side2Wins: MatchScore] {
+  const finals = getFinalScoreProbabilities(goalShare, rules, [0, 0]);
+
+  return [
+    getMostLikelyScore(
+      finals.filter(({ score: [a, b] }) => a > b),
+      [rules.target, 0],
+    ).score,
+    getMostLikelyScore(
+      finals.filter(({ score: [a, b] }) => b > a),
+      [0, rules.target],
+    ).score,
+  ];
 }
