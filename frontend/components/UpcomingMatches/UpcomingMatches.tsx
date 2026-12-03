@@ -1,8 +1,8 @@
 import { A } from '@solidjs/router';
-import { getOwner, type JSX, Show } from 'solid-js';
+import { type JSX, Show } from 'solid-js';
 import { Button } from '#components/Button';
 import { KeyedFor } from '#components/KeyedFor';
-import { MatchCreatorModal } from '#components/MatchCreatorModal';
+import { useMatchCreatorModal } from '#components/MatchCreatorModal';
 import { MatchSideLabel } from '#components/MatchSideLabel';
 import { useMatchSummaryModal } from '#components/MatchSummaryModal';
 import { MaterialSymbol } from '#components/MaterialSymbol';
@@ -20,7 +20,6 @@ import {
 import { createNow } from '#flib/clock';
 import { useCan } from '#flib/identity';
 import { useLeagueTimeZone } from '#flib/leagueTimeZone';
-import { useModal } from '#providers/ModalProvider';
 import { PermissionEnum } from '#shared/permissions';
 import style from './UpcomingMatches.module.scss';
 
@@ -98,12 +97,11 @@ const UpcomingMatchRow: Component<UpcomingMatchRowProps> = (props) => {
 };
 
 export const UpcomingMatches: Component<UpcomingMatchesProps> = (props) => {
-  const [, { open }] = useModal();
   const matches = useActiveMatches();
   const timeZone = useLeagueTimeZone();
   const now = createNow(() => 'minute');
   const can = useCan();
-  const owner = getOwner();
+  const openMatchCreator = useMatchCreatorModal();
 
   const upcoming = () =>
     getUpcomingMatches(matches(), timeZone() ?? 'UTC', now().valueOf());
@@ -112,14 +110,9 @@ export const UpcomingMatches: Component<UpcomingMatchesProps> = (props) => {
   const hidden = () => upcoming().length - shown().length;
 
   const handleSchedule = () => {
-    open({
-      props: {
-        component: MatchCreatorModal,
-        schedule: true,
-        initialValues: { startDate: new Date() },
-      },
-      owner,
-      closeOnBackgroundClick: false,
+    openMatchCreator({
+      schedule: true,
+      initialValues: { startDate: new Date() },
     });
   };
 

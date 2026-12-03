@@ -5,7 +5,7 @@ import { DeltaDisplay } from '#components/DeltaDisplay';
 import { Modal } from '#components/Modal';
 import { PlayerLink } from '#components/PlayerLink';
 import { PlayerPickerModal } from '#components/PlayerPickerModal';
-import { PresenceLogModal } from '#components/PresenceLogModal';
+import { usePresenceLogModal } from '#components/PresenceLogModal';
 import { SimpleTable, type SimpleTableColumn } from '#components/SimpleTable';
 import { Skeleton } from '#components/Skeleton';
 import { Divider } from '#components/Widget';
@@ -215,6 +215,7 @@ export const PlayerProfileModal: Component<PlayerProfileModalProps> = (
   const players = usePlayerLookup();
   const timeZone = useLeagueTimeZone();
   const owner = getOwner();
+  const openPresenceLog = usePresenceLogModal();
 
   const [selectedOverride, setSelectedOverride] = createSignal<string | null>(
     null,
@@ -339,22 +340,15 @@ export const PlayerProfileModal: Component<PlayerProfileModalProps> = (
     });
   };
 
-  const openPresenceLogModal = () => {
-    open({
-      props: {
-        component: PresenceLogModal,
-        playerUuid: selectedPlayer(),
-      },
-      owner,
-    });
-  };
-
   return (
     <Modal
       class={style.modal}
       topLeftLabels="Player Profile"
       bottomLeftLabels={[
-        <Button severity="secondary" onClick={openPresenceLogModal}>
+        <Button
+          severity="secondary"
+          onClick={() => openPresenceLog(selectedPlayer())}
+        >
           Presence Log
         </Button>,
       ]}

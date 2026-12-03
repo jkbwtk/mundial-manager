@@ -3,7 +3,7 @@ import { ColorBlock } from '#components/ColorBlock';
 import { InlineAction } from '#components/InlineAction';
 import { MaterialSymbol } from '#components/MaterialSymbol';
 import { Modal } from '#components/Modal';
-import { SessionPresenceModal } from '#components/SessionPresenceModal';
+import { useSessionPresenceModal } from '#components/SessionPresenceModal';
 import { Skeleton } from '#components/Skeleton';
 import { StatRow } from '#components/StatRow';
 import { Divider } from '#components/Widget';
@@ -44,11 +44,10 @@ function getPresence(session: PlayerPresenceSession): number {
 }
 
 export const PresenceLogModal: Component<PresenceLogModalProps> = (props) => {
-  const [, { open }] = useModal();
   const players = usePlayerLookup();
   const timeZone = useLeagueTimeZone();
   const can = useCan();
-  const owner = getOwner();
+  const openSessionPresence = useSessionPresenceModal();
 
   useStatsFeed();
 
@@ -87,14 +86,6 @@ export const PresenceLogModal: Component<PresenceLogModalProps> = (props) => {
     if (next === undefined) return;
 
     setWeek(next);
-  };
-
-  const openSessionPresence = (session: PlayerPresenceSession) => {
-    open({
-      props: { component: SessionPresenceModal, matchUuid: session.matchUuid },
-      owner,
-      closeOnBackgroundClick: false,
-    });
   };
 
   return (
@@ -220,7 +211,9 @@ export const PresenceLogModal: Component<PresenceLogModalProps> = (props) => {
                                   PermissionEnum.PLAYERS_READ,
                                 ])
                               }
-                              onClick={() => openSessionPresence(session)}
+                              onClick={() =>
+                                openSessionPresence(session.matchUuid)
+                              }
                             >
                               {formatTime(session.startDate, timeZone())} →{' '}
                               {formatTime(session.endDate, timeZone())}

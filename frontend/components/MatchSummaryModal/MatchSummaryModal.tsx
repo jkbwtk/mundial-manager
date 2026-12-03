@@ -2,10 +2,10 @@ import { revalidate } from '@solidjs/router';
 import { createEffect, createMemo, getOwner, on, Show } from 'solid-js';
 import { Button } from '#components/Button';
 import { LiveMatchClock, LiveWinBar } from '#components/LiveMatches';
-import { MatchTimelineModal } from '#components/MatchTimelineModal';
+import { useMatchTimelineModal } from '#components/MatchTimelineModal';
 import { MaterialSymbol } from '#components/MaterialSymbol';
 import { Modal } from '#components/Modal';
-import { SessionPresenceModal } from '#components/SessionPresenceModal';
+import { useSessionPresenceModal } from '#components/SessionPresenceModal';
 import { Spinner } from '#components/Spinner';
 import { StatRow } from '#components/StatRow';
 import {
@@ -369,9 +369,9 @@ const MatchSummary: Component<MatchSummaryProps> = (props) => {
 };
 
 export const MatchSummaryModal: Component<MatchSummaryModalProps> = (props) => {
-  const [, { open }] = useModal();
   const activeMatches = useActiveMatches();
-  const owner = getOwner();
+  const openMatchTimeline = useMatchTimelineModal();
+  const openSessionPresence = useSessionPresenceModal();
   const can = useCan();
 
   const timeline = createResilientAsync(
@@ -417,21 +417,6 @@ export const MatchSummaryModal: Component<MatchSummaryModalProps> = (props) => {
     return getSortedLineup(current.match);
   }, queryMatchPreview);
 
-  const openTimeline = () => {
-    open({
-      props: { component: MatchTimelineModal, matchUuid: props.matchUuid },
-      owner,
-    });
-  };
-
-  const openPresence = () => {
-    open({
-      props: { component: SessionPresenceModal, matchUuid: props.matchUuid },
-      owner,
-      closeOnBackgroundClick: false,
-    });
-  };
-
   createEffect(
     on(
       () => active() === null,
@@ -448,7 +433,10 @@ export const MatchSummaryModal: Component<MatchSummaryModalProps> = (props) => {
       topLeftLabels="Match Summary"
       bottomLeftLabels={[
         <Show when={(source()?.events.length ?? 0) > 0}>
-          <Button severity="secondary" onClick={openTimeline}>
+          <Button
+            severity="secondary"
+            onClick={() => openMatchTimeline(props.matchUuid)}
+          >
             Timeline
           </Button>
         </Show>,
@@ -458,7 +446,10 @@ export const MatchSummaryModal: Component<MatchSummaryModalProps> = (props) => {
             PermissionEnum.PLAYERS_READ,
           ])}
         >
-          <Button severity="secondary" onClick={openPresence}>
+          <Button
+            severity="secondary"
+            onClick={() => openSessionPresence(props.matchUuid)}
+          >
             Presence
           </Button>
         </Show>,

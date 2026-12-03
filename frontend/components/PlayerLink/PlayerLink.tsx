@@ -1,6 +1,4 @@
-import { getOwner } from 'solid-js';
-import { PlayerProfileModal } from '#components/PlayerProfileModal';
-import { useModal } from '#providers/ModalProvider';
+import { usePlayerProfileModal } from '#components/PlayerProfileModal';
 import style from './PlayerLink.module.scss';
 
 export interface PlayerLinkProps {
@@ -9,21 +7,14 @@ export interface PlayerLinkProps {
 }
 
 export const PlayerLink: Component<PlayerLinkProps> = (props) => {
-  const [, { open }] = useModal();
-  const owner = getOwner();
-
-  const openPlayerProfileModal = () => {
-    open({
-      props: {
-        component: PlayerProfileModal,
-        playerUuid: props.uuid,
-      },
-      owner,
-    });
-  };
+  const openPlayerProfile = usePlayerProfileModal();
 
   return (
-    <button class={style.link} type="button" onClick={openPlayerProfileModal}>
+    <button
+      class={style.link}
+      type="button"
+      onClick={() => openPlayerProfile(props.uuid)}
+    >
       {props.name}
     </button>
   );

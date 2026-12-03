@@ -1,8 +1,8 @@
 import { useAction, useParams } from '@solidjs/router';
 import dayjs from 'dayjs';
-import { createSignal, getOwner, onMount, Show } from 'solid-js';
+import { createSignal, onMount, Show } from 'solid-js';
 import { AnchorButton, Button } from '#components/Button';
-import { MatchCreatorModal } from '#components/MatchCreatorModal';
+import { useMatchCreatorModal } from '#components/MatchCreatorModal';
 import {
   MatchEventInspector,
   MatchEventQuickAdd,
@@ -24,7 +24,6 @@ import { observeElementWidth, useHandleButtonAction } from '#flib/solidHelpers';
 import { actionSaveMatchTimeline, queryMatchTimeline } from '#flib/trpcCalls';
 import { useUnsavedChanges } from '#flib/unsavedChanges';
 import { isMobile } from '#flib/utils';
-import { useModal } from '#providers/ModalProvider';
 import { useToast } from '#providers/ToastProvider';
 import { PermissionEnum } from '#shared/permissions';
 import style from './MatchEventsDashboard.module.scss';
@@ -39,7 +38,6 @@ const NARROW_LAYOUT_WIDTH_PX = 800;
 export const MatchEventsDashboard: Component = () => {
   const params = useParams<MatchEventsDashboardParams>();
   const [, actions] = useToast();
-  const [, { open }] = useModal();
 
   let containerRef!: HTMLDivElement;
 
@@ -62,7 +60,7 @@ export const MatchEventsDashboard: Component = () => {
   });
 
   const saveTimeline = useAction(actionSaveMatchTimeline);
-  const owner = getOwner();
+  const openMatchCreator = useMatchCreatorModal();
   const can = useCan();
 
   const canSave = () =>
@@ -120,14 +118,7 @@ export const MatchEventsDashboard: Component = () => {
 
     if (source === undefined) return;
 
-    open({
-      props: {
-        component: MatchCreatorModal,
-        match: source.match,
-      },
-      owner,
-      closeOnBackgroundClick: false,
-    });
+    openMatchCreator({ match: source.match });
   };
 
   const handleDiscard = () => {

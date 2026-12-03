@@ -3,7 +3,6 @@ import {
   createMemo,
   createSignal,
   For,
-  getOwner,
   on,
   Show,
 } from 'solid-js';
@@ -13,7 +12,7 @@ import { Button } from '#components/Button';
 import { ColorBlock } from '#components/ColorBlock';
 import { InlineAction } from '#components/InlineAction';
 import { useMatchSummaryModal } from '#components/MatchSummaryModal';
-import { MatchTimelineModal } from '#components/MatchTimelineModal';
+import { useMatchTimelineModal } from '#components/MatchTimelineModal';
 import { MaterialSymbol } from '#components/MaterialSymbol';
 import { Skeleton } from '#components/Skeleton';
 import { TableLabel } from '#components/TableLabel';
@@ -32,7 +31,6 @@ import {
 import { createResilientAsync } from '#flib/resilientAsync';
 import { getPeriodMatchQuery } from '#flib/statsPeriod';
 import { queryPeriodMatch } from '#flib/trpcCalls';
-import { useModal } from '#providers/ModalProvider';
 import { useStatsPeriod } from '#providers/StatsPeriodProvider';
 import {
   formatKnownStartDatetime,
@@ -347,9 +345,7 @@ const MatchStatsDetails: Component<MatchStatsDetailsProps> = (props) => {
 };
 
 export const MatchStats: Component = () => {
-  const [, { open }] = useModal();
   const [period] = useStatsPeriod();
-  const owner = getOwner();
   const openSummary = useMatchSummaryModal();
 
   const [offset, setOffset] = createSignal(0);
@@ -369,12 +365,7 @@ export const MatchStats: Component = () => {
     return timeline && timeline.events.length > 0 ? timeline.match.uuid : null;
   };
 
-  const openTimeline = (matchUuid: string) => {
-    open({
-      props: { component: MatchTimelineModal, matchUuid },
-      owner,
-    });
-  };
+  const openTimeline = useMatchTimelineModal();
 
   createEffect(
     on(

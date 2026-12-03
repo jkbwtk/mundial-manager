@@ -12,7 +12,7 @@ import { Button } from '#components/Button';
 import { FieldShell, fieldInputClassList } from '#components/Form';
 import { Input } from '#components/Input';
 import { Modal } from '#components/Modal';
-import { PresenceLogModal } from '#components/PresenceLogModal';
+import { usePresenceLogModal } from '#components/PresenceLogModal';
 import { MultiResourcePicker } from '#components/ResourcePicker';
 import { StatRow } from '#components/StatRow';
 import { SummaryRow } from '#components/SummaryRow';
@@ -47,9 +47,8 @@ export const SessionPresenceModal: Component<SessionPresenceModalProps> = (
 ) => {
   const [, actions] = useToast();
   const { closeModal } = useModalActions();
-  const [, { open }] = useModal();
-  const owner = getOwner();
   const timeZone = useLeagueTimeZone();
+  const openPresenceLog = usePresenceLogModal();
 
   const session = createResilientAsync(
     () => props.matchUuid,
@@ -208,12 +207,7 @@ export const SessionPresenceModal: Component<SessionPresenceModalProps> = (
         <button
           class={style.playerLink}
           type="button"
-          onClick={() =>
-            open({
-              props: { component: PresenceLogModal, playerUuid: player.uuid },
-              owner,
-            })
-          }
+          onClick={() => openPresenceLog(player.uuid)}
         >
           {name}
         </button>
