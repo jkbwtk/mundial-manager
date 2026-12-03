@@ -59,6 +59,7 @@ export type TableBaseProps<
   getRowLabel?: ((row: R) => string) | null;
   getRowClassList?: ((row: R) => Record<string, boolean>) | null;
   emptyLabel?: JSX.Element;
+  pending?: boolean;
   layout?: TableLayout;
   cardFields?: TableCardFields;
   getGroupKey?: ((row: R) => string) | null;
@@ -98,6 +99,7 @@ const defaultProps: RequiredDefaults<TableBaseProps> = {
   getRowLabel: null,
   getRowClassList: null,
   emptyLabel: 'Nothing here yet',
+  pending: false,
   layout: 'table',
   cardFields: 'grid',
   getGroupKey: null,
@@ -146,6 +148,7 @@ export const Table = <
     'getRowLabel',
     'getRowClassList',
     'emptyLabel',
+    'pending',
     'layout',
     'cardFields',
     'getGroupKey',
@@ -301,6 +304,7 @@ export const Table = <
   return (
     <table
       {...tableProps}
+      aria-busy={props.pending}
       style={{
         '--card-label-width': getLabelWidth(
           (entry) => entry.slot === 'field' && !entry.isRight,
@@ -314,6 +318,7 @@ export const Table = <
         [style.table]: true,
         [style.cards]: isCards(),
         [style.collapsible]: isCollapsible(),
+        [style.pending]: props.pending,
 
         [props.class ?? '']: !!props.class,
         ...(props.classList ?? {}),
