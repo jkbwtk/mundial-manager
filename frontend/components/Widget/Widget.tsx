@@ -2,6 +2,7 @@ import type { JSX, ValidComponent } from 'solid-js';
 import { children, For, mergeProps, splitProps } from 'solid-js';
 import { Dynamic, type DynamicProps } from 'solid-js/web';
 import { ThemeSlot } from '#components/ThemeSlot';
+import { isRenderedChild } from '#flib/solidHelpers';
 import style from './Widget.module.scss';
 
 export type Widget<T extends ValidComponent> = DynamicProps<T> & {
@@ -65,7 +66,7 @@ export function BaseWidget<T extends ValidComponent>(userProps: Widget<T>) {
 
       <div class={style.topLabels}>
         <div class={style.leftLabels}>
-          <For each={topLeftLabels.toArray().filter((v) => v !== undefined)}>
+          <For each={topLeftLabels.toArray().filter(isRenderedChild)}>
             {(label) => (
               <div class={style.topLeftLabel}>
                 <div class={style.preDecoratorTop} />
@@ -77,7 +78,7 @@ export function BaseWidget<T extends ValidComponent>(userProps: Widget<T>) {
         </div>
 
         <div class={style.rightLabels}>
-          <For each={topRightLabels.toArray().filter((v) => v !== undefined)}>
+          <For each={topRightLabels.toArray().filter(isRenderedChild)}>
             {(label) => (
               <div class={style.topRightLabel}>
                 <div class={style.preDecoratorTop} />
@@ -91,7 +92,7 @@ export function BaseWidget<T extends ValidComponent>(userProps: Widget<T>) {
 
       <div class={style.bottomLabels}>
         <div class={style.leftLabels}>
-          <For each={bottomLeftLabels.toArray().filter((v) => v !== undefined)}>
+          <For each={bottomLeftLabels.toArray().filter(isRenderedChild)}>
             {(label) => (
               <div class={style.bottomLeftLabel}>
                 <div class={style.preDecoratorBottom} />
@@ -103,9 +104,7 @@ export function BaseWidget<T extends ValidComponent>(userProps: Widget<T>) {
         </div>
 
         <div class={style.rightLabels}>
-          <For
-            each={bottomRightLabels.toArray().filter((v) => v !== undefined)}
-          >
+          <For each={bottomRightLabels.toArray().filter(isRenderedChild)}>
             {(label) => (
               <div class={style.bottomRightLabel}>
                 <div class={style.preDecoratorBottom} />

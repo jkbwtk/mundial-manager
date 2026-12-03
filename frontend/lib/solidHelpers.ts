@@ -38,6 +38,15 @@ export function useHandleButtonAction<
   return handleAction;
 }
 
+export function isRenderedChild(child: unknown): boolean {
+  return (
+    child !== undefined &&
+    child !== null &&
+    child !== '' &&
+    typeof child !== 'boolean'
+  );
+}
+
 export type ComponentUseDirectiveHack<E extends HTMLElement> = (
   element: E,
 ) => void;

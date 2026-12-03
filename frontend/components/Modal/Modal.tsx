@@ -10,6 +10,7 @@ import {
 import { Button } from '#components/Button';
 import { ThemeSlot } from '#components/ThemeSlot';
 import type { WidgetPropsWithoutComponent } from '#components/Widget';
+import { isRenderedChild } from '#flib/solidHelpers';
 import { useConsoleUnitPrototype } from '#providers/ConsoleUnitPrototypeProvider';
 import { useModalActions } from '#providers/ModalProvider';
 import { clamp } from '#shared/utils';
@@ -182,7 +183,7 @@ export const Modal: Component<ModalProps> = (userProps) => {
 
       <div class={style.contentContainer}>{props.children}</div>
 
-      <Show when={footer()}>
+      <Show when={footer.toArray().some(isRenderedChild)}>
         <div class={style.footer}>{footer()}</div>
       </Show>
 
@@ -196,9 +197,7 @@ export const Modal: Component<ModalProps> = (userProps) => {
 
       <div class={style.bottomLabels}>
         <div class={style.rightLabels}>
-          <For
-            each={bottomRightLabels.toArray().filter((v) => v !== undefined)}
-          >
+          <For each={bottomRightLabels.toArray().filter(isRenderedChild)}>
             {(label) => (
               <div class={style.bottomRightLabel}>
                 <div class={style.preDecoratorBottom} />
@@ -210,7 +209,7 @@ export const Modal: Component<ModalProps> = (userProps) => {
         </div>
 
         <div class={style.leftLabels}>
-          <For each={bottomLeftLabels.toArray().filter((v) => v !== undefined)}>
+          <For each={bottomLeftLabels.toArray().filter(isRenderedChild)}>
             {(label) => (
               <div class={style.bottomLeftLabel}>
                 <div class={style.preDecoratorBottom} />
@@ -224,13 +223,13 @@ export const Modal: Component<ModalProps> = (userProps) => {
 
       <div class={style.topLabels}>
         <div class={style.leftLabels}>
-          <For each={topLeftLabels.toArray().filter((v) => v !== undefined)}>
+          <For each={topLeftLabels.toArray().filter(isRenderedChild)}>
             {(label) => <div class={style.topLeftLabel}>{label}</div>}
           </For>
         </div>
 
         <div class={style.rightLabels}>
-          <For each={topRightLabels.toArray().filter((v) => v !== undefined)}>
+          <For each={topRightLabels.toArray().filter(isRenderedChild)}>
             {(label) => <div class={style.topRightLabel}>{label}</div>}
           </For>
 
