@@ -5,12 +5,14 @@
   justify-content: center;
   align-items: center;
 
-  button {
+  button,
+  a {
     transition: filter 0.2s ease-in-out, background-color 0.2s ease-in-out;
 
     border-radius: $borderRadius;
 
-    &:disabled {
+    &:disabled,
+    &[aria-disabled='true'] {
       filter: grayscale(100%);
     }
 

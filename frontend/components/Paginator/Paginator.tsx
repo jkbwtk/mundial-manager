@@ -1,8 +1,8 @@
 import { createMemo, type JSX, onCleanup, onMount, Show } from 'solid-js';
 import { isServer } from 'solid-js/web';
 import { Dropdown } from '#components/Dropdown';
-import { MaterialSymbol } from '#components/MaterialSymbol';
 import style from './Paginator.module.scss';
+import { PaginatorControl } from './PaginatorControl';
 
 export interface PaginatorProps {
   total: number;
@@ -10,6 +10,7 @@ export interface PaginatorProps {
   offset: number;
   setOffset: (offset: number) => void;
   setLimit?: (limit: number) => void;
+  getHref?: (offset: number) => string;
 
   keyboardNavigation?: boolean;
 
@@ -25,8 +26,16 @@ export const Paginator: Component<PaginatorProps> = (props) => {
     () => Math.max(Math.ceil(props.total / props.limit) - 1, 0) * props.limit,
   );
 
-  const hasPrevious = () => props.offset > 0;
-  const hasNext = () => props.offset + props.limit < props.total;
+  const hasPrevious = createMemo(() => props.offset > 0);
+  const hasNext = createMemo(() => props.offset + props.limit < props.total);
+
+  const rangeLabel = () => {
+    const first = props.offset + 1;
+
+    if (props.limit === 1) return `${first}`;
+
+    return `${first}-${Math.min(props.offset + props.limit, props.total)}`;
+  };
 
   const handleKeyDown = (ev: KeyboardEvent) => {
     if (!props.keyboardNavigation) return;
@@ -75,68 +84,45 @@ export const Paginator: Component<PaginatorProps> = (props) => {
       }}
     >
       <span>
-        <button
-          type="button"
+        <PaginatorControl
           title="First page"
-          onClick={() => props.setOffset(0)}
-          disabled={!hasPrevious()}
-        >
-          <MaterialSymbol
-            symbol="keyboard_double_arrow_left"
-            color="primary"
-            highlightColor="primary"
-            interactive={hasPrevious()}
-          />
-        </button>
-        <button
-          type="button"
+          symbol="keyboard_double_arrow_left"
+          offset={0}
+          enabled={hasPrevious()}
+          onSelect={props.setOffset}
+          getHref={props.getHref}
+        />
+        <PaginatorControl
           title="Previous page"
-          onClick={() =>
-            props.setOffset(Math.max(props.offset - props.limit, 0))
-          }
-          disabled={!hasPrevious()}
-        >
-          <MaterialSymbol
-            symbol="keyboard_arrow_left"
-            color="primary"
-            highlightColor="primary"
-            interactive={hasPrevious()}
-          />
-        </button>
+          symbol="keyboard_arrow_left"
+          offset={Math.max(props.offset - props.limit, 0)}
+          enabled={hasPrevious()}
+          onSelect={props.setOffset}
+          getHref={props.getHref}
+        />
       </span>
 
       <span>
-        {props.offset + 1}-{Math.min(props.offset + props.limit, props.total)} /{' '}
-        {props.total}
+        {rangeLabel()} / {props.total}
       </span>
 
       <span>
-        <button
-          type="button"
+        <PaginatorControl
           title="Next page"
-          onClick={() => props.setOffset(props.offset + props.limit)}
-          disabled={!hasNext()}
-        >
-          <MaterialSymbol
-            symbol="keyboard_arrow_right"
-            color="primary"
-            highlightColor="primary"
-            interactive={hasNext()}
-          />
-        </button>
-        <button
-          type="button"
+          symbol="keyboard_arrow_right"
+          offset={props.offset + props.limit}
+          enabled={hasNext()}
+          onSelect={props.setOffset}
+          getHref={props.getHref}
+        />
+        <PaginatorControl
           title="Last page"
-          onClick={() => props.setOffset(lastOffset())}
-          disabled={!hasNext()}
-        >
-          <MaterialSymbol
-            symbol="keyboard_double_arrow_right"
-            color="primary"
-            highlightColor="primary"
-            interactive={hasNext()}
-          />
-        </button>{' '}
+          symbol="keyboard_double_arrow_right"
+          offset={lastOffset()}
+          enabled={hasNext()}
+          onSelect={props.setOffset}
+          getHref={props.getHref}
+        />
       </span>
 
       <Show when={props.setLimit}>
