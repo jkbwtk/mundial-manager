@@ -359,3 +359,16 @@ export const SessionPresenceModal: Component<SessionPresenceModalProps> = (
     </Modal>
   );
 };
+
+export function useSessionPresenceModal(): (matchUuid: string) => void {
+  const [, { open }] = useModal();
+  const owner = getOwner();
+
+  return (matchUuid) => {
+    open({
+      props: { component: SessionPresenceModal, matchUuid },
+      owner,
+      closeOnBackgroundClick: false,
+    });
+  };
+}

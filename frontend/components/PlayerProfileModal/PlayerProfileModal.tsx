@@ -475,3 +475,15 @@ export const PlayerProfileModal: Component<PlayerProfileModalProps> = (
     </Modal>
   );
 };
+
+export function usePlayerProfileModal(): (playerUuid: string) => void {
+  const [, { open }] = useModal();
+  const owner = getOwner();
+
+  return (playerUuid) => {
+    open({
+      props: { component: PlayerProfileModal, playerUuid },
+      owner,
+    });
+  };
+}

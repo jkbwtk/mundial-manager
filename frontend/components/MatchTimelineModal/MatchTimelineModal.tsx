@@ -1,4 +1,4 @@
-import { Show } from 'solid-js';
+import { getOwner, Show } from 'solid-js';
 import {
   MatchSideName,
   MatchTimelineTable,
@@ -10,6 +10,7 @@ import { useLeagueTimeZone } from '#flib/leagueTimeZone';
 import { createMatchTimelineLookup } from '#flib/matchTimelineLookup';
 import { createResilientAsync } from '#flib/resilientAsync';
 import { queryMatchTimeline } from '#flib/trpcCalls';
+import { useModal } from '#providers/ModalProvider';
 import { formatKnownStartDatetime } from '#shared/matchLabels';
 import { getMatchWinningSide } from '#shared/matchTimeline';
 import { formatDuration } from '#shared/timeUtils';
@@ -92,3 +93,15 @@ export const MatchTimelineModal: Component<MatchTimelineModalProps> = (
     </Modal>
   );
 };
+
+export function useMatchTimelineModal(): (matchUuid: string) => void {
+  const [, { open }] = useModal();
+  const owner = getOwner();
+
+  return (matchUuid) => {
+    open({
+      props: { component: MatchTimelineModal, matchUuid },
+      owner,
+    });
+  };
+}

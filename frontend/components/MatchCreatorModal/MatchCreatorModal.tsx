@@ -1,3 +1,4 @@
+import { getOwner } from 'solid-js';
 import { BallLabel } from '#components/BallLabel';
 import type { DropdownOption } from '#components/Dropdown';
 import { ModalForm, type ModalFormLabels } from '#components/ModalForm';
@@ -12,6 +13,7 @@ import {
   queryTables,
   queryTablesByIds,
 } from '#flib/trpcCalls';
+import { useModal } from '#providers/ModalProvider';
 import { msToSeconds, secondsToMs } from '#shared/timeUtils';
 import type { Ball } from '#shared/types/api/ball';
 import {
@@ -210,3 +212,18 @@ export const MatchCreatorModal: Component<MatchCreatorModalProps> = (props) => {
     />
   );
 };
+
+export function useMatchCreatorModal(): (
+  props?: MatchCreatorModalProps,
+) => void {
+  const [, { open }] = useModal();
+  const owner = getOwner();
+
+  return (props) => {
+    open({
+      props: { component: MatchCreatorModal, ...props },
+      owner,
+      closeOnBackgroundClick: false,
+    });
+  };
+}

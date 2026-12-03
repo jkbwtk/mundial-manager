@@ -265,3 +265,15 @@ export const PresenceLogModal: Component<PresenceLogModalProps> = (props) => {
     </Modal>
   );
 };
+
+export function usePresenceLogModal(): (playerUuid: string) => void {
+  const [, { open }] = useModal();
+  const owner = getOwner();
+
+  return (playerUuid) => {
+    open({
+      props: { component: PresenceLogModal, playerUuid },
+      owner,
+    });
+  };
+}
