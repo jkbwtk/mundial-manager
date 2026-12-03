@@ -13,6 +13,7 @@ type SimpleTableRender<T> = (row: T, index: Accessor<number>) => JSX.Element;
 interface SimpleTableColumnOptions<T> {
   header?: JSX.Element;
   headerColSpan?: number;
+  headerClass?: string;
 
   title?: (row: T) => string | undefined;
   cellClassList?: (row: T) => Record<string, boolean>;
@@ -106,7 +107,10 @@ export const SimpleTable = <T,>(props: SimpleTableProps<T>): JSX.Element => {
             <For each={headerEntries()}>
               {({ column }) => (
                 <td
-                  classList={getColumnClassList(column)}
+                  classList={{
+                    ...getColumnClassList(column),
+                    [column.headerClass ?? '']: !!column.headerClass,
+                  }}
                   colSpan={column.headerColSpan}
                 >
                   {column.header}
