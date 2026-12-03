@@ -1,44 +1,59 @@
 @use 'app' as *;
 
-.container {
-  width: round(down, 100%, cw(1));
-}
+.outer-container {
+  max-height: 100%;
 
-.league {
-  display: flex;
-  gap: cw(1);
-}
+  overflow-x: hidden;
+  overflow-y: hidden;
 
-.no-description {
-  color: $textDimColor;
-  font-style: italic;
-}
+  scrollbar-gutter: stable;
 
-.leagues-table-container {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: ch(1);
+  gap: ch(0.5);
+}
 
-  .leagues-table {
+.table-container {
+  max-height: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+
+  .table {
     width: calc(100% - cw(2));
+    margin: 0 auto;
 
-    td:global(.data-column-uuid) {
-      color: $primaryColor;
-
-      button {
-        &:hover {
-          text-decoration: dashed underline;
-        }
-
-        &:active {
-          color: $primaryBrightColor;
-        }
-
-        &:focus {
-          text-decoration: dashed underline;
-        }
-      }
+    th,
+    td {
+      white-space: nowrap;
     }
   }
+}
+
+.uuid {
+  color: $primaryColor;
+
+  @media (hover: hover) {
+    &:hover {
+      color: $primaryBrightColor;
+    }
+  }
+
+  &:focus-visible {
+    background-color: $textBrightColor;
+    color: $backgroundColor;
+  }
+}
+
+.active {
+  td:global(.data-column-name) {
+    font-weight: bold;
+    color: $textBrightColor;
+  }
+}
+
+.description {
+  display: block;
+
+  width: 0;
+  min-width: 100%;
 }
