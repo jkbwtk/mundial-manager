@@ -33,6 +33,7 @@ import { getMatchPrediction } from '#shared/stats/matchPrediction';
 import {
   calculateLineupHeadToHead,
   calculateMatchPreviewPlayer,
+  calculateMatchPreviewStakes,
 } from '#shared/stats/matchPreview';
 import { calculatePlayerPresenceSessions } from '#shared/stats/presence';
 import { getStatsRatingState } from '#shared/stats/ratingStats';
@@ -674,8 +675,11 @@ export class StatsModel {
       engine.ratingEpoch,
     );
 
+    const now = new Date();
+    const prediction = getMatchPrediction(engine, query, now);
+
     return {
-      prediction: getMatchPrediction(engine, query, new Date()),
+      prediction,
       headToHead: calculateLineupHeadToHead(rows, query),
       players: [...query.playersSide1, ...query.playersSide2].map((uuid) =>
         calculateMatchPreviewPlayer(
@@ -684,6 +688,7 @@ export class StatsModel {
           elo?.ratings.get(uuid)?.rating ?? null,
         ),
       ),
+      stakes: calculateMatchPreviewStakes(engine, query, prediction, now),
     };
   }
 

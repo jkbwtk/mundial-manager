@@ -308,5 +308,6 @@ export const MatchPreview = z.object({
   prediction: MatchPrediction.nullable(),
   headToHead: LineupHeadToHead,
   players: MatchPreviewPlayer.array(),
+  stakes: MatchPreviewStake.array(),
 });
 export type MatchPreview = z.infer<typeof MatchPreview>;

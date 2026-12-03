@@ -1,13 +1,21 @@
+import { defaultSeasonConfig } from '#shared/defaults/season';
 import { getMatchSidePlayers, getOppositeSide } from '#shared/matchTimeline';
+import { getStatsSeason } from '#shared/stats/buckets';
+import { getMostLikelyWinningScores } from '#shared/stats/matchProbability';
+import { getStatsRatingState } from '#shared/stats/ratingStats';
+import { RatingSystemDefinitions } from '#shared/stats/ratingSystems';
 import { MatchStatusEnum } from '#shared/types/api/match';
 import { type MatchSide, MatchSides } from '#shared/types/api/matchEvent';
 import type {
   LineupHeadToHead,
+  MatchPrediction,
   MatchPredictionQuery,
   MatchPreviewOutcome,
   MatchPreviewPlayer,
+  MatchPreviewStake,
 } from '#shared/types/api/stats';
-import type { StatsRow } from '#shared/types/stats/statsRow';
+import { RatingSystems } from '#shared/types/stats/ratingSystem';
+import type { StatsEngine, StatsRow } from '#shared/types/stats/statsRow';
 
 const MATCH_PREVIEW_RECENT_LIMIT = 5;
 
@@ -98,4 +106,79 @@ export function calculateMatchPreviewPlayer(
   }
 
   return { uuid, elo, currentWinStreak, currentLossStreak, recent };
+}
+
+export function calculateMatchPreviewStakes(
+  engine: StatsEngine,
+  query: MatchPredictionQuery,
+  prediction: MatchPrediction | null,
+  now: Date,
+): MatchPreviewStake[] {
+  const season = getStatsSeason(
+    { startDate: now, labels: {} },
+    engine.input.seasons,
+  );
+  const config = season?.config ?? defaultSeasonConfig;
+  const scores = getMostLikelyWinningScores(
+    prediction?.goalShare ?? 0.5,
+    config.rules,
+  );
+  const uuids = [...query.playersSide1, ...query.playersSide2];
+
+  return RatingSystems.flatMap((system) => {
+    const params = config.ratings[system];
+
+    if (!params.enabled) return [];
+
+    const definition = RatingSystemDefinitions[system];
+    const epoch =
+      system === 'SKILL'
+        ? (season?.uuid ?? engine.seasonKey ?? '')
+        : engine.ratingEpoch;
+    const current = getStatsRatingState(engine, system, 'HYBRID', epoch);
+
+    const getChanges = ([side1Score, side2Score]: [number, number]) => {
+      const results = definition.rate(
+        current === null ? definition.create() : structuredClone(current.state),
+        {
+          params,
+          day: engine.day,
+          sides: [
+            { subjects: query.playersSide1, score: side1Score },
+            { subjects: query.playersSide2, score: side2Score },
+          ],
+          stakesModifier: 1,
+        },
+      );
+
+      return new Map(
+        results.map(({ subject, before, after }) => {
+          const previous = before ?? definition.initial(params);
+
+          return [
+            subject,
+            { rating: previous.rating, change: after.rating - previous.rating },
+          ];
+        }),
+      );
+    };
+
+    const side1Wins = getChanges(scores[0]);
+    const side2Wins = getChanges(scores[1]);
+
+    return uuids.map((uuid): MatchPreviewStake => {
+      const isSide1 = query.playersSide1.includes(uuid);
+      const win = (isSide1 ? side1Wins : side2Wins).get(uuid);
+      const loss = (isSide1 ? side2Wins : side1Wins).get(uuid);
+
+      return {
+        system,
+        uuid,
+
+        rating: win?.rating ?? definition.initial(params).rating,
+        win: win?.change ?? 0,
+        loss: loss?.change ?? 0,
+      };
+    });
+  });
 }
