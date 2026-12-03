@@ -1,0 +1,22 @@
+@use 'app' as *;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.meta {
+  font-weight: normal;
+  color: $textDimColor;
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  gap: cw(1);
+}
+
+.digits {
+  color: $textBrightColor;
+}
