@@ -10,28 +10,66 @@
 
   display: flex;
   flex-direction: column;
-}
-
-.controls {
-  display: flex;
-  flex-direction: column;
-}
-
-.no-description {
-  color: $textDimColor;
-  font-style: italic;
+  gap: ch(0.5);
 }
 
 .table-container {
+  container: balls / inline-size;
+
   max-height: 100%;
+  overflow-x: auto;
   overflow-y: auto;
 
   .table {
     width: calc(100% - cw(2));
     margin: 0 auto;
 
-    td:global(.data-column-uuid) {
-      color: $primaryColor;
+    th,
+    td {
+      white-space: nowrap;
+    }
+  }
+}
+
+.uuid {
+  color: $primaryColor;
+
+  @media (hover: hover) {
+    &:hover {
+      color: $primaryBrightColor;
+    }
+  }
+
+  &:focus-visible {
+    background-color: $textBrightColor;
+    color: $backgroundColor;
+  }
+}
+
+.marquee {
+  display: block;
+
+  max-width: cw(15);
+}
+
+.description {
+  display: block;
+
+  width: 0;
+  min-width: 100%;
+}
+
+$hidden-columns: (
+  description: 860px,
+  uuid: 610px,
+  weight: 530px,
+  diameter: 455px,
+);
+
+@each $column, $width in $hidden-columns {
+  @container balls (max-width: #{$width}) {
+    .responsive :global(.data-column-#{$column}) {
+      display: none;
     }
   }
 }
