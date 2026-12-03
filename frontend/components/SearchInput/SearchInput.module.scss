@@ -1,0 +1,6 @@
+@use 'app' as *;
+@use 'layouts' as *;
+
+.search-input {
+  @include fillControl;
+}
