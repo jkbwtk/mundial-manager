@@ -13,6 +13,7 @@ import style from './LiveMatches.module.scss';
 
 export interface LiveMatchClockProps {
   active: ActiveMatch;
+  staleIconPosition?: 'start' | 'end';
 }
 
 export interface LiveWinBarProps {
@@ -59,8 +60,11 @@ export const LiveMatchClock: Component<LiveMatchClockProps> = (props) => {
       }}
       title={isStale() ? 'No updates for over 10 minutes' : undefined}
     >
+      <Show when={isStale() && props.staleIconPosition === 'start'}>
+        <MaterialSymbol symbol="update_disabled" />{' '}
+      </Show>
       {formatDuration(elapsed())}
-      <Show when={isStale()}>
+      <Show when={isStale() && props.staleIconPosition !== 'start'}>
         {' '}
         <MaterialSymbol symbol="update_disabled" />
       </Show>
