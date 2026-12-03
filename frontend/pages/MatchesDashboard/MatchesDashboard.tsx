@@ -1,30 +1,44 @@
-import { revalidate, useAction, useNavigate } from '@solidjs/router';
-import { batch, createEffect, createMemo, getOwner, on, Show } from 'solid-js';
+import { revalidate, useNavigate } from '@solidjs/router';
+import { batch, createEffect, createMemo, on, Show } from 'solid-js';
 import { reconcile } from 'solid-js/store';
 import { ActionMenu } from '#components/ActionMenu';
 import { Button } from '#components/Button';
-import { useConfirmModal } from '#components/ConfirmModal';
+import { DesktopOnly } from '#components/DesktopOnly';
 import { LiveMatchClock } from '#components/LiveMatches';
-import { MatchCreatorModal } from '#components/MatchCreatorModal';
+import { useMatchCreatorModal } from '#components/MatchCreatorModal';
 import { MatchFilterWidget } from '#components/MatchFilterWidget';
 import { MatchSideLabel } from '#components/MatchSideLabel';
 import { useMatchSummaryModal } from '#components/MatchSummaryModal';
 import { Paginator } from '#components/Paginator';
-import { SessionPresenceModal } from '#components/SessionPresenceModal';
+import { useSessionPresenceModal } from '#components/SessionPresenceModal';
 import { type Column, Table } from '#components/Table';
+import { TextMarquee } from '#components/TextMarquee';
 import { Divider } from '#components/Widget';
 import { useActiveMatches } from '#flib/activeMatches';
-import { usePlayerLookup, useTableLookup } from '#flib/entityLookup';
+import { useCopyToClipboard } from '#flib/clipboard';
+import {
+  useBallLookup,
+  usePlayerLookup,
+  useSeasonLookup,
+  useTableLookup,
+} from '#flib/entityLookup';
 import { useCan } from '#flib/identity';
 import { useLeagueTimeZone } from '#flib/leagueTimeZone';
+import { useDeleteMatch } from '#flib/matchActions';
 import { createResilientAsync } from '#flib/resilientAsync';
-import { useSearchParamsState } from '#flib/searchParamsState';
-import { useHandleButtonAction } from '#flib/solidHelpers';
-import { actionDeleteMatch, queryMatches } from '#flib/trpcCalls';
+import {
+  useSearchParamsHref,
+  useSearchParamsState,
+} from '#flib/searchParamsState';
+import { queryMatches } from '#flib/trpcCalls';
+import { isMobile } from '#flib/utils';
 import { matchesDashboardSearchState } from '#preloaders/MatchesDashboard';
-import { useModal } from '#providers/ModalProvider';
-import { useToast } from '#providers/ToastProvider';
-import { formatKnownStartDatetime } from '#shared/matchLabels';
+import {
+  formatExactStartTime,
+  formatKnownStartDate,
+  getExactStartDate,
+  getKnownStartDate,
+} from '#shared/matchLabels';
 import { getMatchWinningSide } from '#shared/matchTimeline';
 import { PermissionEnum } from '#shared/permissions';
 import { formatDuration } from '#shared/timeUtils';
@@ -41,24 +55,25 @@ const MatchesDashboardStatusClasses: Record<MatchStatus, string> = {
   SCHEDULED: style.scheduled,
   ONGOING: style.ongoing,
   PAUSED: style.paused,
-  FINISHED: '',
+  FINISHED: style.dim,
   SURRENDERED: style.surrendered,
   CANCELED: style.cancelled,
 };
 
 export const MatchesDashboard: Component = () => {
   const timeZone = useLeagueTimeZone();
-  const [, actions] = useToast();
-  const [, { open }] = useModal();
 
   const [queryMeta, queryMetaState, setQueryMeta] = useSearchParamsState(
     matchesDashboardSearchState,
   );
+  const getPageHref = useSearchParamsHref(matchesDashboardSearchState);
 
   const matches = createResilientAsync(queryMeta, queryMatches);
   const activeMatches = useActiveMatches();
   const players = usePlayerLookup();
   const tables = useTableLookup();
+  const balls = useBallLookup();
+  const seasons = useSeasonLookup();
   const navigate = useNavigate();
 
   const activeByUuid = createMemo(
@@ -70,21 +85,11 @@ export const MatchesDashboard: Component = () => {
       (match) => activeByUuid().get(match.uuid)?.match ?? match,
     );
 
-  const deleteMatch = useAction(actionDeleteMatch);
-  const openConfirmModal = useConfirmModal();
-  const owner = getOwner();
-  const openSummary = useMatchSummaryModal();
   const can = useCan();
-
-  const handleCreateMatch = () => {
-    open({
-      props: {
-        component: MatchCreatorModal,
-      },
-      owner,
-      closeOnBackgroundClick: false,
-    });
-  };
+  const copyToClipboard = useCopyToClipboard();
+  const openSummary = useMatchSummaryModal();
+  const openMatchCreator = useMatchCreatorModal();
+  const openSessionPresence = useSessionPresenceModal();
 
   const handleFiltersChange = (filters: MatchFilters) => {
     batch(() => {
@@ -105,67 +110,170 @@ export const MatchesDashboard: Component = () => {
   const getWinner = (match: Match) =>
     getMatchWinningSide(match, getActive(match.uuid)?.events ?? []);
 
-  const openPresence = (match: Match) => {
-    open({
-      props: { component: SessionPresenceModal, matchUuid: match.uuid },
-      owner,
-      closeOnBackgroundClick: false,
-    });
+  const handleDeleteMatch = useDeleteMatch();
+
+  const rowMeta = createMemo(() => {
+    const list = rows();
+
+    return new Map(
+      list.map((row, index) => {
+        const previous = list[index - 1];
+        const day = formatKnownStartDate(row, timeZone());
+
+        return [
+          row.uuid,
+          {
+            repeatsDay:
+              previous !== undefined &&
+              formatKnownStartDate(previous, timeZone()) === day,
+          },
+        ];
+      }),
+    );
+  });
+
+  const getRowMeta = (match: Match) => rowMeta().get(match.uuid) ?? null;
+
+  const getDayLabel = (match: Match) => formatKnownStartDate(match, timeZone());
+
+  const getSeasonLabel = (match: Match) => {
+    const startDate = getKnownStartDate(match);
+
+    if (startDate === null) return null;
+
+    const season = seasons
+      .all()
+      .find(
+        (entry) => entry.startDate <= startDate && startDate < entry.endDate,
+      );
+
+    return season?.name ?? null;
   };
 
-  const openEditor = (match: Match) => {
-    open({
-      props: { component: MatchCreatorModal, match },
-      owner,
-      closeOnBackgroundClick: false,
-    });
-  };
-
-  const handleDeleteMatch = useHandleButtonAction(
-    async (match: Match) => {
-      const confirmed = await openConfirmModal({
-        title: 'Delete Match',
-        message: 'Delete this match?',
-        subject: shortUUID(match.uuid),
-        confirmText: 'Delete',
-        severity: 'danger',
-      });
-
-      if (!confirmed) return;
-
-      await deleteMatch(match.uuid);
-
-      actions.success(`Deleted match: ${shortUUID(match.uuid)}`);
-    },
-    (err) => {
-      console.error('Match deletion error:', err);
-      actions.error('Failed to delete match');
-    },
+  const renderStatus = (match: Match) => (
+    <span class={MatchesDashboardStatusClasses[match.status]}>
+      {match.status === 'FINISHED' ? '' : match.status}
+    </span>
   );
 
-  const column: Column[] = [
+  const getMatchHref = (match: Match) => `/matches/${match.uuid}`;
+
+  const getMatchLabel = (match: Match) =>
+    `Match ${formatKnownStartDate(match, timeZone())} ${match.side1Score}:${match.side2Score}`;
+
+  const getActions = (item: Match) => [
     {
-      key: 'uuid',
-      header: 'UUID',
-      align: 'left',
-      width: 8,
-      transform: (val) => shortUUID(val),
+      label: 'Summary',
+      symbol: 'info' as const,
+      onSelect: () => openSummary(item.uuid),
     },
     {
-      key: 'status',
-      header: 'Status',
-      align: 'center',
-      sortable: true,
-      width: 12,
-      transform: (val: Match['status']) => (
-        <span class={MatchesDashboardStatusClasses[val]}>{val}</span>
+      label: 'Timeline',
+      symbol: 'timeline' as const,
+      onSelect: () => navigate(`/matches/${item.uuid}/timeline`),
+    },
+    {
+      label: 'Presence',
+      symbol: 'groups' as const,
+      disabled: !can([
+        PermissionEnum.PRESENCE_UPDATE,
+        PermissionEnum.PLAYERS_READ,
+      ]),
+      onSelect: () => openSessionPresence(item.uuid),
+    },
+    {
+      label: 'Edit',
+      symbol: 'edit' as const,
+      disabled: !can(PermissionEnum.MATCHES_UPDATE),
+      onSelect: () => openMatchCreator({ match: item }),
+    },
+    {
+      label: 'Delete',
+      symbol: 'delete' as const,
+      danger: true,
+      disabled:
+        !can(PermissionEnum.MATCHES_DELETE) || handleDeleteMatch.loading(),
+      onSelect: () => handleDeleteMatch(item),
+    },
+  ];
+
+  const renderDuration = (row: Match) => (
+    <Show
+      when={getActive(row.uuid)}
+      fallback={
+        <span classList={{ [style.dim]: row.status === 'SCHEDULED' }}>
+          {formatDuration(row.duration)}
+        </span>
+      }
+    >
+      {(active) => (
+        <Show
+          when={active().match.status !== 'SCHEDULED'}
+          fallback={
+            <span class={style.dim}>{formatDuration(row.duration)}</span>
+          }
+        >
+          <LiveMatchClock active={active()} staleIconPosition="start" />
+        </Show>
+      )}
+    </Show>
+  );
+
+  const columns: Column[] = [
+    {
+      key: 'uuid',
+      cardSlot: 'field',
+      header: 'UUID',
+      align: 'left',
+      width: 9,
+      transform: (val: string) => (
+        <button
+          type="button"
+          class={style.uuid}
+          title="Copy UUID"
+          onClick={() => copyToClipboard(val, `UUID ${val}`)}
+        >
+          {shortUUID(val)}
+        </button>
       ),
     },
     {
+      key: 'startDate',
+      cardSlot: 'head',
+      header: 'Start',
+      align: 'left',
+      sortable: true,
+      width: 17,
+      transform: (_val, row: Match) => (
+        <span class={style.start}>
+          <DesktopOnly>
+            <span
+              classList={{ [style.dim]: getRowMeta(row)?.repeatsDay === true }}
+            >
+              {formatKnownStartDate(row, timeZone())}
+            </span>{' '}
+          </DesktopOnly>
+          {getExactStartDate(row) === null
+            ? '--:--'
+            : formatExactStartTime(row, timeZone())}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      cardSlot: 'head',
+      header: 'Status',
+      align: 'left',
+      sortable: true,
+      width: 12,
+      transform: (_val, row: Match) => renderStatus(row),
+    },
+    {
       key: 'side1',
+      cardSlot: 'title',
       header: 'Side 1',
       align: 'right',
-      width: 20,
+      width: 22,
       transform: (_val, row: Match) => (
         <MatchSideLabel
           match={row}
@@ -180,6 +288,7 @@ export const MatchesDashboard: Component = () => {
     },
     {
       key: 'score',
+      cardSlot: 'title',
       header: 'Score',
       align: 'center',
       width: 7,
@@ -187,9 +296,10 @@ export const MatchesDashboard: Component = () => {
     },
     {
       key: 'side2',
+      cardSlot: 'title',
       header: 'Side 2',
       align: 'left',
-      width: 20,
+      width: 22,
       transform: (_val, row: Match) => (
         <MatchSideLabel
           match={row}
@@ -203,57 +313,92 @@ export const MatchesDashboard: Component = () => {
     },
     {
       key: 'table',
+      cardSlot: 'field',
       header: 'Table',
       align: 'left',
+      width: 16,
+      transform: (_val, row: Match) =>
+        row.tableUuid ? (
+          <TextMarquee class={style.marquee}>
+            {tables.getLabel(row.tableUuid)}
+          </TextMarquee>
+        ) : null,
+    },
+    {
+      key: 'season',
+      cardSlot: 'field',
+      header: 'Season',
+      align: 'left',
       width: 14,
-      transform: (_val, row: Match) =>
-        row.tableUuid ? tables.getLabel(row.tableUuid) : '-',
-    },
-    {
-      key: 'startDate',
-      header: 'Start Date',
-      align: 'center',
-      sortable: true,
-      width: 21,
-      transform: (_val, row: Match) =>
-        formatKnownStartDatetime(row, timeZone()),
-    },
-    {
-      key: 'duration',
-      header: 'Duration',
-      align: 'center',
-      sortable: true,
-      width: 10,
-      transform: (val, row: Match) => (
-        <Show when={getActive(row.uuid)} fallback={formatDuration(val)}>
-          {(active) => (
-            <Show
-              when={active().match.status !== 'SCHEDULED'}
-              fallback={formatDuration(val)}
-            >
-              <LiveMatchClock active={active()} />
-            </Show>
+      transform: (_val, row: Match) => (
+        <Show
+          when={getSeasonLabel(row)}
+          fallback={<span class={style.dim}>-</span>}
+        >
+          {(label) => (
+            <TextMarquee class={style.marquee}>{label()}</TextMarquee>
           )}
         </Show>
       ),
     },
     {
-      key: 'pauseDuration',
-      header: 'Pause',
-      align: 'center',
-      sortable: true,
+      key: 'ball',
+      cardSlot: 'field',
+      header: 'Ball',
+      align: 'left',
+      width: 14,
+      transform: (_val, row: Match) =>
+        row.ballUuid ? (
+          <TextMarquee class={style.marquee}>
+            {balls.getLabel(row.ballUuid)}
+          </TextMarquee>
+        ) : null,
+    },
+    {
+      key: 'stakesModifier',
+      cardSlot: 'field',
+      header: 'Stakes',
+      align: 'right',
       width: 8,
-      transform: (val) => formatDuration(val),
+      transform: (val: number) => (
+        <span classList={{ [style.dim]: val === 1 }}>×{val}</span>
+      ),
+    },
+    {
+      key: 'duration',
+      cardSlot: 'head',
+      header: 'Duration',
+      align: 'right',
+      sortable: true,
+      width: 10,
+      transform: (_val, row: Match) => renderDuration(row),
+    },
+    {
+      key: 'pauseDuration',
+      cardSlot: 'field',
+      header: 'Pause',
+      align: 'right',
+      sortable: true,
+      width: 7,
+      transform: (val: number) => (
+        <span classList={{ [style.dim]: val === 0 }}>
+          {formatDuration(val)}
+        </span>
+      ),
     },
     {
       key: 'spectators',
-      header: 'Spectators',
-      align: 'center',
-      width: 12,
-      transform: (val: string[]) => val.length,
+      cardSlot: 'field',
+      header: 'Crowd',
+      align: 'right',
+      width: 5,
+      transform: (val: string[]) => (
+        <span classList={{ [style.dim]: val.length === 0 }}>{val.length}</span>
+      ),
     },
     {
       key: 'spacer',
+      cardSlot: 'hidden',
       header: '',
       align: 'center',
       transform: () => '',
@@ -266,42 +411,7 @@ export const MatchesDashboard: Component = () => {
       transform: (_, item: Match) => (
         <ActionMenu
           label={`Match ${shortUUID(item.uuid)} actions`}
-          items={[
-            {
-              label: 'Summary',
-              symbol: 'visibility',
-              onSelect: () => openSummary(item.uuid),
-            },
-            {
-              label: 'Timeline',
-              symbol: 'timeline',
-              onSelect: () => navigate(`/matches/${item.uuid}/timeline`),
-            },
-            {
-              label: 'Presence',
-              symbol: 'groups',
-              disabled: !can([
-                PermissionEnum.PRESENCE_UPDATE,
-                PermissionEnum.PLAYERS_READ,
-              ]),
-              onSelect: () => openPresence(item),
-            },
-            {
-              label: 'Edit',
-              symbol: 'edit',
-              disabled: !can(PermissionEnum.MATCHES_UPDATE),
-              onSelect: () => openEditor(item),
-            },
-            {
-              label: 'Delete',
-              symbol: 'delete',
-              danger: true,
-              disabled:
-                !can(PermissionEnum.MATCHES_DELETE) ||
-                handleDeleteMatch.loading(),
-              onSelect: () => handleDeleteMatch(item),
-            },
-          ]}
+          items={getActions(item)}
         />
       ),
     },
@@ -322,7 +432,7 @@ export const MatchesDashboard: Component = () => {
         onChange={handleFiltersChange}
         actions={
           <Show when={can(PermissionEnum.MATCHES_CREATE)}>
-            <Button onClick={handleCreateMatch}>Create Match</Button>
+            <Button onClick={() => openMatchCreator()}>Create Match</Button>
           </Show>
         }
       />
@@ -333,17 +443,31 @@ export const MatchesDashboard: Component = () => {
         offset={queryMetaState.pagination.offset}
         setOffset={(offset) => setQueryMeta('pagination', 'offset', offset)}
         setLimit={(limit) => setQueryMeta('pagination', { limit, offset: 0 })}
+        getHref={(offset) =>
+          getPageHref({
+            ...queryMeta(),
+            pagination: { ...queryMetaState.pagination, offset },
+          })
+        }
       />
 
       <Divider />
 
       <div class={style.tableContainer}>
         <Table
-          class={style.table}
-          columns={column}
+          classList={{ [style.table]: true, [style.responsive]: !isMobile() }}
+          columns={columns}
           data={rows()}
           sorting={queryMetaState.sorting}
           onSort={handleOnSort}
+          getRowHref={getMatchHref}
+          getRowLabel={getMatchLabel}
+          pending={matches.pending()}
+          emptyLabel="No matches match the filters"
+          layout={isMobile() ? 'cards' : 'table'}
+          cardFields="collapsed"
+          getGroupKey={isMobile() ? getDayLabel : null}
+          getRowKey={(row: Match) => row.uuid}
         />
       </div>
     </div>

@@ -7,8 +7,10 @@ import {
 import {
   queryActiveLeague,
   queryActiveMatches,
+  queryBalls,
   queryMatches,
   queryPlayers,
+  querySeasons,
   queryTables,
 } from '#flib/trpcCalls';
 import { MatchQueryMeta } from '#shared/types/api/match';
@@ -39,4 +41,6 @@ export function preloadMatchesDashboard(args: RoutePreloadFuncArgs) {
   queryActiveMatches();
   queryPlayers();
   queryTables();
+  queryBalls();
+  querySeasons();
 }

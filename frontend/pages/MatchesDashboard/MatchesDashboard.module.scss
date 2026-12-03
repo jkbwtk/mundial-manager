@@ -35,12 +35,9 @@
   color: $redBright;
 }
 
-.no-description {
-  color: $textDimColor;
-  font-style: italic;
-}
-
 .table-container {
+  container: matches / inline-size;
+
   max-height: 100%;
   overflow-x: auto;
   overflow-y: auto;
@@ -53,9 +50,53 @@
     td {
       white-space: nowrap;
     }
+  }
+}
 
-    td:global(.data-column-uuid) {
-      color: $primaryColor;
+.dim {
+  color: $textDimColor;
+}
+
+.uuid {
+  color: $primaryColor;
+
+  @media (hover: hover) {
+    &:hover {
+      color: $primaryBrightColor;
     }
   }
+
+  &:focus-visible {
+    background-color: $textBrightColor;
+    color: $backgroundColor;
+  }
+}
+
+.marquee {
+  display: block;
+
+  max-width: cw(15);
+}
+
+$hidden-columns: (
+  ball: 1500px,
+  season: 1380px,
+  stakesModifier: 1270px,
+  pauseDuration: 1035px,
+  spectators: 985px,
+  uuid: 960px,
+  table: 885px,
+  status: 750px,
+);
+
+@each $column, $width in $hidden-columns {
+  @container matches (max-width: #{$width}) {
+    .responsive :global(.data-column-#{$column}) {
+      display: none;
+    }
+  }
+}
+
+.start {
+  white-space: nowrap;
 }
