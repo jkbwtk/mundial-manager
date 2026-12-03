@@ -1,27 +1,27 @@
-import dayjs from 'dayjs';
 import { createMemo, For, Show } from 'solid-js';
 import { AnimatedText } from '#components/AnimatedText';
 import { DeltaDisplay } from '#components/DeltaDisplay';
 import { MatchSideName } from '#components/MatchTimelineTable';
 import { MaterialSymbol } from '#components/MaterialSymbol';
 import { Divider } from '#components/Widget';
+import { useLeagueTimeZone } from '#flib/leagueTimeZone';
 import {
   MatchEventTypeLabels,
   MatchEventTypeSymbolColors,
   MatchEventTypeSymbols,
 } from '#flib/matchEvents';
+import { formatKnownStartDatetime } from '#shared/matchLabels';
 import { getMatchTimelineStats } from '#shared/matchTimeline';
 import { formatDuration } from '#shared/timeUtils';
 import { MatchEventTypeEnum, MatchSides } from '#shared/types/api/matchEvent';
 import { useMatchTimelineEditor } from './MatchTimelineEditor';
 import style from './MatchTimelineEditor.module.scss';
 
-const DATE_TIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
-
 const EventTypes = Object.values(MatchEventTypeEnum);
 
 export const MatchTimelineSummary: Component = () => {
   const [draft, lookup] = useMatchTimelineEditor();
+  const timeZone = useLeagueTimeZone();
 
   const match = () => lookup.timeline().match;
 
@@ -95,7 +95,7 @@ export const MatchTimelineSummary: Component = () => {
         <strong>
           {match().startDate === null
             ? 'Unknown'
-            : dayjs(match().startDate).format(DATE_TIME_FORMAT)}
+            : formatKnownStartDatetime(match(), timeZone())}
         </strong>
 
         <span>Duration:</span>
