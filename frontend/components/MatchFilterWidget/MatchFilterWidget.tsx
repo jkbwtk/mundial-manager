@@ -1,13 +1,12 @@
-import { For, type JSX, Show } from 'solid-js';
+import { For, type JSX } from 'solid-js';
 import { Button } from '#components/Button';
 import { DateInput } from '#components/DateInput';
 import { DesktopOnly } from '#components/DesktopOnly';
 import { Dropdown } from '#components/Dropdown';
+import { FilterField, FilterWidget } from '#components/FilterWidget';
 import { MobileOnly } from '#components/MobileOnly';
-import { Widget } from '#components/Widget';
 import { usePlayerLookup, useTableLookup } from '#flib/entityLookup';
 import { useLeagueTimeZone } from '#flib/leagueTimeZone';
-import { isMobile } from '#flib/utils';
 import { addZonedDays } from '#shared/timeUtils';
 import {
   type MatchFilters,
@@ -76,29 +75,18 @@ export const MatchFilterWidget: Component<MatchFilterWidgetProps> = (props) => {
   ];
 
   return (
-    <Widget
+    <FilterWidget
       classList={{
-        [style.widget]: true,
         [props.class ?? '']: !!props.class,
         ...(props.classList ?? {}),
       }}
-      topLeftLabels="Filters"
-      topRightLabels={
-        <Show when={hasFilters()}>
-          <Button
-            type="button"
-            severity="secondary"
-            onClick={() => props.onChange({})}
-          >
-            Clear
-          </Button>
-        </Show>
-      }
-      bottomRightLabels={props.actions}
+      active={hasFilters()}
+      onClear={() => props.onChange({})}
+      actions={props.actions}
+      collapsible
     >
       <DesktopOnly>
-        <div class={style.statuses}>
-          <span class={style.label}>Status:</span>
+        <FilterField label="Status" wide>
           <span class={style.chips}>
             <For each={MatchStatuses}>
               {(status) => (
@@ -118,17 +106,11 @@ export const MatchFilterWidget: Component<MatchFilterWidgetProps> = (props) => {
               )}
             </For>
           </span>
-        </div>
+        </FilterField>
       </DesktopOnly>
 
-      <div
-        classList={{
-          [style.container]: true,
-          [style.mobile]: isMobile(),
-        }}
-      >
-        <MobileOnly>
-          <span class={style.label}>Status:</span>
+      <MobileOnly>
+        <FilterField label="Status">
           <Dropdown
             ariaLabel="Status"
             placeholder="Any status"
@@ -142,9 +124,10 @@ export const MatchFilterWidget: Component<MatchFilterWidgetProps> = (props) => {
               update({ status: values.length > 0 ? values : undefined })
             }
           />
-        </MobileOnly>
+        </FilterField>
+      </MobileOnly>
 
-        <span class={style.label}>Table:</span>
+      <FilterField label="Table">
         <Dropdown
           ariaLabel="Table"
           searchable
@@ -154,8 +137,9 @@ export const MatchFilterWidget: Component<MatchFilterWidgetProps> = (props) => {
             update({ tableUuid: value === ANY_VALUE ? undefined : value })
           }
         />
+      </FilterField>
 
-        <span class={style.label}>Player:</span>
+      <FilterField label="Player">
         <Dropdown
           ariaLabel="Player"
           searchable
@@ -165,8 +149,9 @@ export const MatchFilterWidget: Component<MatchFilterWidgetProps> = (props) => {
             update({ playerUuid: value === ANY_VALUE ? undefined : value })
           }
         />
+      </FilterField>
 
-        <span class={style.label}>From:</span>
+      <FilterField label="From">
         <DateInput
           class={style.date}
           dateMode="date"
@@ -176,8 +161,9 @@ export const MatchFilterWidget: Component<MatchFilterWidgetProps> = (props) => {
           }
           onInput={(date) => update({ from: date?.getTime() })}
         />
+      </FilterField>
 
-        <span class={style.label}>To:</span>
+      <FilterField label="To">
         <DateInput
           class={style.date}
           dateMode="date"
@@ -196,7 +182,7 @@ export const MatchFilterWidget: Component<MatchFilterWidgetProps> = (props) => {
             })
           }
         />
-      </div>
-    </Widget>
+      </FilterField>
+    </FilterWidget>
   );
 };
