@@ -35,6 +35,7 @@ export function preloadSeasonsDashboard(args: RoutePreloadFuncArgs) {
   querySeasons(
     readSearchParamsState(args.location.query, seasonsDashboardSearchState),
   );
+  querySeasons();
   queryCurrentSeason();
   queryActiveLeague();
 }
