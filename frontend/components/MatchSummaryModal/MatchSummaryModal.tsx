@@ -1,6 +1,6 @@
 import { revalidate } from '@solidjs/router';
 import { createEffect, createMemo, getOwner, on, Show } from 'solid-js';
-import { Button } from '#components/Button';
+import { AnchorButton, Button } from '#components/Button';
 import { LiveMatchClock, LiveWinBar } from '#components/LiveMatches';
 import { useMatchTimelineModal } from '#components/MatchTimelineModal';
 import { MaterialSymbol } from '#components/MaterialSymbol';
@@ -369,6 +369,7 @@ const MatchSummary: Component<MatchSummaryProps> = (props) => {
 };
 
 export const MatchSummaryModal: Component<MatchSummaryModalProps> = (props) => {
+  const [, { closeAll }] = useModal();
   const activeMatches = useActiveMatches();
   const openMatchTimeline = useMatchTimelineModal();
   const openSessionPresence = useSessionPresenceModal();
@@ -432,6 +433,13 @@ export const MatchSummaryModal: Component<MatchSummaryModalProps> = (props) => {
       class={style.modal}
       topLeftLabels="Match Summary"
       bottomLeftLabels={[
+        <AnchorButton
+          severity="secondary"
+          href={`/matches/${props.matchUuid}`}
+          onClick={() => closeAll()}
+        >
+          Details
+        </AnchorButton>,
         <Show when={(source()?.events.length ?? 0) > 0}>
           <Button
             severity="secondary"
