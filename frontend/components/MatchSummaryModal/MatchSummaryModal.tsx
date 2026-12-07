@@ -1,5 +1,4 @@
-import { revalidate } from '@solidjs/router';
-import { createEffect, createMemo, getOwner, on, Show } from 'solid-js';
+import { createMemo, getOwner, Show } from 'solid-js';
 import { AnchorButton, Button } from '#components/Button';
 import { LiveMatchClock, LiveWinBar } from '#components/LiveMatches';
 import { useMatchTimelineModal } from '#components/MatchTimelineModal';
@@ -10,8 +9,8 @@ import { Spinner } from '#components/Spinner';
 import { StatRow } from '#components/StatRow';
 import {
   getSortedLineup,
-  useActiveMatches,
   useLiveMatchPrediction,
+  useLiveMatchTimeline,
 } from '#flib/activeMatches';
 import { useTableLookup } from '#flib/entityLookup';
 import { useCan } from '#flib/identity';
@@ -24,7 +23,6 @@ import {
 import { createResilientAsync, ResilientSkip } from '#flib/resilientAsync';
 import {
   queryMatchPreview,
-  queryMatchTimeline,
   queryPeriodStats,
 } from '#flib/trpcCalls';
 import { useModal } from '#providers/ModalProvider';
@@ -370,29 +368,11 @@ const MatchSummary: Component<MatchSummaryProps> = (props) => {
 
 export const MatchSummaryModal: Component<MatchSummaryModalProps> = (props) => {
   const [, { closeAll }] = useModal();
-  const activeMatches = useActiveMatches();
   const openMatchTimeline = useMatchTimelineModal();
   const openSessionPresence = useSessionPresenceModal();
   const can = useCan();
 
-  const timeline = createResilientAsync(
-    () => props.matchUuid,
-    queryMatchTimeline,
-  );
-
-  const active = () =>
-    activeMatches().find((entry) => entry.match.uuid === props.matchUuid) ??
-    null;
-
-  const source = createMemo((): MatchTimeline | null => {
-    const current = timeline.latest;
-    const pushed = active();
-
-    if (!current) return null;
-    if (pushed === null) return current;
-
-    return { ...current, match: pushed.match, events: pushed.events };
-  });
+  const { active, source } = useLiveMatchTimeline(() => props.matchUuid);
 
   const mode = () => {
     const current = source();
@@ -417,16 +397,6 @@ export const MatchSummaryModal: Component<MatchSummaryModalProps> = (props) => {
 
     return getSortedLineup(current.match);
   }, queryMatchPreview);
-
-  createEffect(
-    on(
-      () => active() === null,
-      (isInactive) => {
-        if (isInactive) revalidate(queryMatchTimeline.keyFor(props.matchUuid));
-      },
-      { defer: true },
-    ),
-  );
 
   return (
     <Modal

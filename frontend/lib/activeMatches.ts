@@ -1,3 +1,4 @@
+import { revalidate } from '@solidjs/router';
 import {
   type Accessor,
   createEffect,
@@ -8,13 +9,22 @@ import {
   onMount,
 } from 'solid-js';
 import { onLeagueEvent } from '#flib/leagueEvents';
-import { createResilientAsync, ResilientSkip } from '#flib/resilientAsync';
-import { queryActiveMatches, queryMatchPrediction } from '#flib/trpcCalls';
+import {
+  createResilientAsync,
+  type ResilientAccessor,
+  ResilientSkip,
+} from '#flib/resilientAsync';
+import {
+  queryActiveMatches,
+  queryMatchPrediction,
+  queryMatchTimeline,
+} from '#flib/trpcCalls';
 import { getExactStartDate, getKnownStartDate } from '#shared/matchLabels';
 import { getStatsDayKey } from '#shared/stats/buckets';
 import { getLiveMatchPrediction } from '#shared/stats/matchPrediction';
 import { DAY_MS, formatDate, formatTime } from '#shared/timeUtils';
 import type { ActiveMatch } from '#shared/types/api/activeMatch';
+import type { MatchTimeline } from '#shared/types/api/matchTimeline';
 import type {
   MatchPrediction,
   MatchPredictionQuery,
@@ -25,6 +35,12 @@ export interface UpcomingMatch {
   active: ActiveMatch;
   day: string | null; // YYYY-MM-DD in the league time zone
   overdue: boolean;
+}
+
+export interface LiveMatchTimeline {
+  timeline: ResilientAccessor<MatchTimeline | undefined>;
+  active: Accessor<ActiveMatch | null>;
+  source: Accessor<MatchTimeline | null>;
 }
 
 export const ACTIVE_MATCH_STALE_MS = 10 * 60_000;
@@ -73,6 +89,38 @@ export function useActiveMatches(): Accessor<ActiveMatch[]> {
   });
 
   return () => pushedActiveMatches() ?? initial.latest ?? [];
+}
+
+export function useLiveMatchTimeline(
+  matchUuid: Accessor<string>,
+): LiveMatchTimeline {
+  const activeMatches = useActiveMatches();
+  const timeline = createResilientAsync(matchUuid, queryMatchTimeline);
+
+  const active = () =>
+    activeMatches().find((entry) => entry.match.uuid === matchUuid()) ?? null;
+
+  const source = createMemo((): MatchTimeline | null => {
+    const current = timeline.latest;
+    const pushed = active();
+
+    if (!current) return null;
+    if (pushed === null) return current;
+
+    return { ...current, match: pushed.match, events: pushed.events };
+  });
+
+  createEffect(
+    on(
+      () => active() === null,
+      (isInactive) => {
+        if (isInactive) revalidate(queryMatchTimeline.keyFor(matchUuid()));
+      },
+      { defer: true },
+    ),
+  );
+
+  return { timeline, active, source };
 }
 
 export function isActiveMatchStale(active: ActiveMatch, now: number): boolean {
