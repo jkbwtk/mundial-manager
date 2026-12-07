@@ -1,0 +1,16 @@
+@use 'app' as *;
+
+.digits {
+  align-self: center;
+
+  margin: 0;
+
+  font-family: inherit;
+  font-weight: bold;
+  line-height: ch(1);
+  color: $textColor;
+}
+
+.winner {
+  color: $textBrightColor;
+}
