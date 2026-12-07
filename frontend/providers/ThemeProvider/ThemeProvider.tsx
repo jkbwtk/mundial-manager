@@ -70,7 +70,7 @@ const DECORATIONS_IDLE_TIMEOUT_MS = 3000;
 
 const ThemeContext = createContext<ThemeContextValue>([
   {
-    preference: 'DEFAULT',
+    preference: 'AUTO',
     theme: 'DEFAULT',
     decorationsEnabled: true,
     decorations: null,
