@@ -59,7 +59,7 @@ export interface ThemeDefinition {
 }
 
 export const ThemeCookies = z.object({
-  theme: ThemePreference.catch(ThemePreferenceEnum.DEFAULT),
+  theme: ThemePreference.catch(ThemePreferenceEnum.AUTO),
   themeDecorations: z.stringbool().catch(true),
   themeTimeZone: TimeZone.nullable().catch(null),
 });
