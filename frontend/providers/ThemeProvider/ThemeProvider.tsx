@@ -303,6 +303,13 @@ export const ThemeProvider: ParentComponent = (props) => {
     if (cookies.themeTimeZone !== timeZone) {
       setThemeCookie('themeTimeZone', timeZone);
     }
+
+    if (
+      Date.now() < new Date('2027-01-01').getTime() &&
+      cookies.theme === 'DEFAULT'
+    ) {
+      setPreference('AUTO');
+    }
   });
 
   return (
