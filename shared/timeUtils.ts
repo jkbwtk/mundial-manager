@@ -205,3 +205,11 @@ export function isValidTimeZone(timeZone: string): boolean {
     return false;
   }
 }
+
+export function getRelativeTime(from: Dayjs, to: Dayjs): string {
+  const before = from.isBefore(to);
+
+  const label = formatDuration(Math.abs(from.diff(to, 's')) * 1000);
+
+  return before ? `${label} ago` : `in ${label}`;
+}
