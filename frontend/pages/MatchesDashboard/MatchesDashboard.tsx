@@ -30,6 +30,7 @@ import {
   useSearchParamsHref,
   useSearchParamsState,
 } from '#flib/searchParamsState';
+import { createSeasonFinder } from '#flib/season';
 import { queryMatches } from '#flib/trpcCalls';
 import { isMobile } from '#flib/utils';
 import { matchesDashboardSearchState } from '#preloaders/MatchesDashboard';
@@ -73,7 +74,7 @@ export const MatchesDashboard: Component = () => {
   const players = usePlayerLookup();
   const tables = useTableLookup();
   const balls = useBallLookup();
-  const seasons = useSeasonLookup();
+  const findSeason = createSeasonFinder(useSeasonLookup());
   const navigate = useNavigate();
 
   const activeByUuid = createMemo(
@@ -136,19 +137,8 @@ export const MatchesDashboard: Component = () => {
 
   const getDayLabel = (match: Match) => formatKnownStartDate(match, timeZone());
 
-  const getSeasonLabel = (match: Match) => {
-    const startDate = getKnownStartDate(match);
-
-    if (startDate === null) return null;
-
-    const season = seasons
-      .all()
-      .find(
-        (entry) => entry.startDate <= startDate && startDate < entry.endDate,
-      );
-
-    return season?.name ?? null;
-  };
+  const getSeasonLabel = (match: Match) =>
+    findSeason(getKnownStartDate(match))?.name ?? null;
 
   const renderStatus = (match: Match) => (
     <span class={MatchesDashboardStatusClasses[match.status]}>

@@ -8,6 +8,7 @@ import { Divider, Widget } from '#components/Widget';
 import { type ClockUnit, createNow } from '#flib/clock';
 import { useSeasonLookup } from '#flib/entityLookup';
 import { useLeagueTimeZone } from '#flib/leagueTimeZone';
+import { createSeasonFinder } from '#flib/season';
 import { formatDate, toZonedDayjs } from '#shared/timeUtils';
 import type { Season } from '#shared/types/api/season';
 import { clamp } from '#shared/utils';
@@ -83,6 +84,7 @@ export interface SeasonProgressProps {
 
 export const SeasonProgress: Component<SeasonProgressProps> = (props) => {
   const seasons = useSeasonLookup();
+  const findSeason = createSeasonFinder(seasons);
 
   const [granularity, setGranularity] = createSignal<Granularity>('workDay');
   const config = createMemo(() => granularityOptions[granularity()]);
@@ -90,24 +92,8 @@ export const SeasonProgress: Component<SeasonProgressProps> = (props) => {
   const timeZone = useLeagueTimeZone();
   const zonedNow = () => toZonedDayjs(now(), timeZone());
 
-  const season = createMemo(
-    () =>
-      seasons
-        .all()
-        .find(
-          (season) =>
-            now().valueOf() >= season.startDate.getTime() &&
-            now().valueOf() <= season.endDate.getTime(),
-        ) ?? null,
-  );
-  const nextSeason = createMemo(
-    () =>
-      seasons
-        .all()
-        .filter((season) => season.startDate.getTime() > now().valueOf())
-        .toSorted((a, b) => a.startDate.getTime() - b.startDate.getTime())
-        .at(0) ?? null,
-  );
+  const season = createMemo(() => findSeason(now().toDate()));
+  const nextSeason = createMemo(() => findSeason(now().toDate(), 1));
 
   const getProgress = (season: Season) => {
     const seasonStart = toZonedDayjs(season.startDate, timeZone()).subtract(

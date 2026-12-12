@@ -21,10 +21,7 @@ import {
   type MatchTimelineLookup,
 } from '#flib/matchTimelineLookup';
 import { createResilientAsync, ResilientSkip } from '#flib/resilientAsync';
-import {
-  queryMatchPreview,
-  queryPeriodStats,
-} from '#flib/trpcCalls';
+import { queryMatchPreview, queryPeriodStats } from '#flib/trpcCalls';
 import { useModal } from '#providers/ModalProvider';
 import {
   formatKnownStartDatetime,

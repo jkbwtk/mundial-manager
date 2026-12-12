@@ -17,7 +17,6 @@ import { MaterialSymbol } from '#components/MaterialSymbol';
 import { Skeleton } from '#components/Skeleton';
 import { TableLabel } from '#components/TableLabel';
 import { Divider, Widget } from '#components/Widget';
-import { useSeasonLookup } from '#flib/entityLookup';
 import { useLeagueTimeZone } from '#flib/leagueTimeZone';
 import {
   MatchEventTypeLabels,
@@ -29,13 +28,11 @@ import {
   type MatchTimelineLookup,
 } from '#flib/matchTimelineLookup';
 import { createResilientAsync } from '#flib/resilientAsync';
+import { useMatchSeason } from '#flib/season';
 import { getPeriodMatchQuery } from '#flib/statsPeriod';
 import { queryPeriodMatch } from '#flib/trpcCalls';
 import { useStatsPeriod } from '#providers/StatsPeriodProvider';
-import {
-  formatKnownStartDatetime,
-  getKnownStartDate,
-} from '#shared/matchLabels';
+import { formatKnownStartDatetime } from '#shared/matchLabels';
 import {
   getMatchRatedScore,
   getMatchSurrenderSide,
@@ -97,11 +94,11 @@ const MatchSideRow: Component<MatchSideRowProps> = (props) => (
 );
 
 const MatchStatsDetails: Component<MatchStatsDetailsProps> = (props) => {
-  const seasons = useSeasonLookup();
   const timeZone = useLeagueTimeZone();
   const lookup = createMatchTimelineLookup(() => props.timeline);
 
   const match = () => props.timeline.match;
+  const season = useMatchSeason(match);
   const winner = () => getMatchWinningSide(match(), props.timeline.events);
   const surrendered = () =>
     match().status === 'SURRENDERED'
@@ -139,21 +136,6 @@ const MatchStatsDetails: Component<MatchStatsDetailsProps> = (props) => {
       (uuid) => props.timeline.balls.find((ball) => ball.uuid === uuid) ?? [],
     );
   });
-
-  const season = () => {
-    const startDate = getKnownStartDate(match());
-
-    return (
-      seasons
-        .all()
-        .find(
-          (season) =>
-            startDate !== null &&
-            startDate >= season.startDate &&
-            startDate <= season.endDate,
-        ) ?? null
-    );
-  };
 
   return (
     <>
